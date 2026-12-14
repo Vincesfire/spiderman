@@ -108,6 +108,12 @@
             background: radial-gradient(circle at center, transparent 58%, rgba(2, 4, 12, 0.72) 100%);
             pointer-events: none;
         }
+
+        /* Effet flash léger lors de l'accroche tendue de la toile */
+        @keyframes webSnapPulse {
+            0% { opacity: 0.35; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.06); }
+        }
     </style>
 </head>
 <body>
@@ -394,9 +400,12 @@ const state = {
     pos: new THREE.Vector3(0, 42, 0),
     vel: new THREE.Vector3(0, 0, -34),
 
+    // Paramètres physiques du pendule 3D tendu (effet de balancier haute précision)
     isSwinging: false,
     anchorPoint: new THREE.Vector3(),
     ropeLength: 35,
+    targetRopeLength: 35,
+    webSlack: 0,          // Micro-mou initial au tir qui se tend nettement ("taut snap")
     swingSide: 1,
     flipAngle: 0,
     webShootTime: 0,
@@ -426,125 +435,7 @@ const renderer = new THREE.WebGLRenderer({
     powerPreference: 'high-performance'
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
-container.insertBefore(renderer.domElement, container.firstChild);
-
-// Configuration du pipeline Post-Processing (UnrealBloomPass)
-let composer = null;
-let bloomPass = null;
-try {
-    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
-        const renderScene = new THREE.RenderPass(scene, camera);
-        bloomPass = new THREE.UnrealBloomPass(
-            new THREE.Vector2(window.innerWidth, window.innerHeight),
-            0.85,  // Intensité du bloom néon
-            0.45,  // Rayon de diffusion
-            0.78   // Seuil de luminance HDR (seuls néons, phares, pièces et yeux brillent)
-        );
-        composer = new THREE.EffectComposer(renderer);
-        composer.addPass(renderScene);
-        composer.addPass(bloomPass);
-    }
-} catch (err) {
-    composer = null;
-}
-
-// Éclairage atmosphérique nocturne multicouche
-const ambientLight = new THREE.AmbientLight(0x283866, 0.75);
-scene.add(ambientLight);
-
-// Clair de lune directionnel froid (rim light)
-const moonLight = new THREE.DirectionalLight(0x93c5fd, 1.35);
-moonLight.position.set(95, 190, -130);
-scene.add(moonLight);
-
-// Lueur chaude des avenues et froide du ciel nocturne
-const hemiLight = new THREE.HemisphereLight(0x1e3a8a, 0xd97706, 0.65);
-scene.add(hemiLight);
-
-// ==========================================
-// 4. TEXTURES PBR PROCÉDURALES HAUTE RÉSOLUTION
-// ==========================================
-
-// 4A. Texture de costume Spider-Man avec motif toile d'araignée tissée
-function createSpiderSuitTextures() {
-    const size = 512;
-    const colorCanvas = document.createElement('canvas');
-    colorCanvas.width = size;
-    colorCanvas.height = size;
-    const ctx = colorCanvas.getContext('2d');
-
-    // Dégradé rouge métallique profond
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#dc2626');
-    grad.addColorStop(0.5, '#b91c1c');
-    grad.addColorStop(1, '#991b1b');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-
-    // Micro-texture nid d'abeille du tissu
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-    for (let y = 0; y < size; y += 6) {
-        for (let x = (y % 12 === 0 ? 0 : 3); x < size; x += 6) {
-            ctx.fillRect(x, y, 2, 2);
-        }
-    }
-
-    // Motif toile d'araignée noir sombre
-    ctx.strokeStyle = 'rgba(12, 16, 28, 0.68)';
-    ctx.lineWidth = 2.5;
-    const stepX = 32;
-    const stepY = 28;
-
-    // Lignes verticales
-    for (let x = 0; x <= size; x += stepX) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, size);
-        ctx.stroke();
-    }
-
-    // Arcs horizontaux incurvés
-    for (let y = 0; y <= size; y += stepY) {
-        for (let x = 0; x < size; x += stepX) {
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.quadraticCurveTo(x + stepX * 0.5, y + 6, x + stepX, y);
-            ctx.stroke();
-        }
-    }
-
-    const mapTex = new THREE.CanvasTexture(colorCanvas);
-    mapTex.wrapS = THREE.RepeatWrapping;
-    mapTex.wrapT = THREE.RepeatWrapping;
-    mapTex.repeat.set(2, 2);
-
-    // Texture bleue texturée micro-fibre
-    const blueCanvas = document.createElement('canvas');
-    blueCanvas.width = 256;
-    blueCanvas.height = 256;
-    const bCtx = blueCanvas.getContext('2d');
-    bCtx.fillStyle = '#1e3a8a';
-    bCtx.fillRect(0, 0, 256, 256);
-    bCtx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    for (let y = 0; y < 256; y += 4) {
-        for (let x = (y % 8 === 0 ? 0 : 2); x < 256; x += 4) {
-            bCtx.fillRect(x, y, 2, 2);
-        }
-    }
-    const blueTex = new THREE.CanvasTexture(blueCanvas);
-    blueTex.wrapS = THREE.RepeatWrapping;
-    blueTex.wrapT = THREE.RepeatWrapping;
-    blueTex.repeat.set(3, 3);
-
-    return { redSuitMap: mapTex, blueSuitMap: blueTex };
-}
-
-const suitTextures = createSpiderSuitTextures();
-
-// 4B. Façades de gratte-ciel avec carte d'émission HDR & profondeur intérieure des bureaux
+// 4B. Façades de gratte-ciel avec carte d'émission HDR, relief bump & rugosité architecturale
 function createSkyscraperPBRTextures(seedOffset = 0, style = 'glass') {
     const w = 512;
     const h = 1024;
@@ -559,25 +450,144 @@ function createSkyscraperPBRTextures(seedOffset = 0, style = 'glass') {
     emissiveCanvas.height = h;
     const eCtx = emissiveCanvas.getContext('2d');
 
-    // Structure extérieure sombre (acier & verre teinté)
-    dCtx.fillStyle = style === 'glass' ? '#070d1d' : '#0f1422';
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = w;
+    bumpCanvas.height = h;
+    const bCtx = bumpCanvas.getContext('2d');
+
+    // Fond structurel extérieur (acier anodisé / pierre sombre / verre teinté)
+    dCtx.fillStyle = style === 'glass' ? '#060c1a' : (style === 'artdeco' ? '#121826' : '#0b1120');
     dCtx.fillRect(0, 0, w, h);
 
     eCtx.fillStyle = '#000000';
     eCtx.fillRect(0, 0, w, h);
 
-    // Poutrelles verticales architecturales
-    dCtx.fillStyle = '#141f38';
-    for (let x = 0; x <= w; x += 64) {
-        dCtx.fillRect(x, 0, 6, h);
-    }
+    // Bump map : 128 = surface neutre, clair = relief saillant, sombre = fenêtre encastrée
+    bCtx.fillStyle = '#8c8c8c';
+    bCtx.fillRect(0, 0, w, h);
 
     const cols = 8;
-    const rows = 28;
+    const rows = 32;
     const colW = w / cols;
     const rowH = h / rows;
 
+    // Piliers verticaux (pilastres) et meneaux nets entre chaque travée de fenêtre
+    for (let c = 0; c <= cols; c++) {
+        const px = c * colW;
+        const isMajorPilaster = (c % 2 === 0);
+        const pilasterW = isMajorPilaster ? 9 : 4;
+
+        dCtx.fillStyle = isMajorPilaster ? '#1b2842' : '#10192e';
+        dCtx.fillRect(px - pilasterW * 0.5, 0, pilasterW, h);
+
+        bCtx.fillStyle = isMajorPilaster ? '#f0f0f0' : '#c4c4c4';
+        bCtx.fillRect(px - pilasterW * 0.5, 0, pilasterW, h);
+    }
+
     const warmLights = ['#fef08a', '#fde047', '#fed7aa', '#ffedd5'];
+    const coolLights = ['#bae6fd', '#e0f2fe', '#7dd3fc', '#c7d2fe'];
+    const accentLights = ['#f59e0b', '#38bdf8', '#fde68a'];
+
+    for (let r = 0; r < rows; r++) {
+        const isOfficeFloor = ((r + seedOffset) % 5 === 0) || ((r * 3 + seedOffset) % 9 === 0);
+        const isBandFloor = ((r + seedOffset) % 8 === 0);
+        const floorProbability = isOfficeFloor ? 0.76 : 0.30;
+        const floorIsWarm = ((r + seedOffset) % 2 === 0);
+
+        // Bandeau horizontal de dalle / corniche d'étage en relief
+        const spandrelH = isBandFloor ? 8 : 5;
+        dCtx.fillStyle = isBandFloor ? '#22314f' : '#0d1526';
+        dCtx.fillRect(0, r * rowH, w, spandrelH);
+
+        bCtx.fillStyle = isBandFloor ? '#ffffff' : '#bcbcbc';
+        bCtx.fillRect(0, r * rowH, w, spandrelH);
+
+        for (let c = 0; c < cols; c++) {
+            const hash = Math.sin(r * 53.7 + c * 23.3 + seedOffset * 13.7) * 10000;
+            const rand = hash - Math.floor(hash);
+
+            const wx = c * colW + 6;
+            const wy = r * rowH + spandrelH + 2;
+            const ww = Math.max(8, colW - 12);
+            const wh = Math.max(8, rowH - spandrelH - 4);
+
+            // Renfoncement de la baie vitrée dans le bump map
+            bCtx.fillStyle = '#262626';
+            bCtx.fillRect(wx, wy, ww, wh);
+
+            // Montant central vertical de fenêtre (mullion)
+            bCtx.fillStyle = '#9a9a9a';
+            bCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+
+            if (rand < floorProbability) {
+                const palette = floorIsWarm ? warmLights : coolLights;
+                let baseColor = palette[Math.floor((rand * 100) % palette.length)];
+                if (rand < 0.04) {
+                    baseColor = accentLights[Math.floor((rand * 1000) % accentLights.length)];
+                }
+
+                // Dégradé intérieur réaliste (plafond lumineux + sol/bureau assombri)
+                const winGrad = dCtx.createLinearGradient(wx, wy, wx, wy + wh);
+                winGrad.addColorStop(0, '#ffffff');
+                winGrad.addColorStop(0.28, baseColor);
+                winGrad.addColorStop(0.72, 'rgba(24, 35, 56, 0.85)');
+                winGrad.addColorStop(1, baseColor);
+
+                dCtx.fillStyle = winGrad;
+                dCtx.fillRect(wx, wy, ww, wh);
+
+                // Carte émissive modulée pour un rendu HDR nuancé
+                const emGrad = eCtx.createLinearGradient(wx, wy, wx, wy + wh);
+                emGrad.addColorStop(0, baseColor);
+                emGrad.addColorStop(0.55, 'rgba(150, 150, 150, 0.28)');
+                emGrad.addColorStop(1, baseColor);
+                eCtx.fillStyle = emGrad;
+                eCtx.fillRect(wx, wy, ww, wh);
+
+                // Cloisons ou stores partiels dans certains bureaux
+                if (rand < floorProbability * 0.34) {
+                    dCtx.fillStyle = 'rgba(8, 12, 20, 0.62)';
+                    dCtx.fillRect(wx, wy, ww, wh * 0.42);
+                    eCtx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+                    eCtx.fillRect(wx, wy, ww, wh * 0.42);
+                }
+
+                // Meneau vertical sombre superposé sur la vitre
+                dCtx.fillStyle = 'rgba(10, 15, 28, 0.75)';
+                dCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+            } else {
+                // Vitre sombre réfléchissant le ciel nocturne avec reflets bleutés subtils
+                const darkGrad = dCtx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+                darkGrad.addColorStop(0, '#162642');
+                darkGrad.addColorStop(0.5, '#0b1324');
+                darkGrad.addColorStop(1, '#060a14');
+                dCtx.fillStyle = darkGrad;
+                dCtx.fillRect(wx, wy, ww, wh);
+            }
+        }
+    }
+
+    const map = new THREE.CanvasTexture(diffuseCanvas);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+
+    const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+    emissiveMap.wrapS = THREE.RepeatWrapping;
+    emissiveMap.wrapT = THREE.RepeatWrapping;
+
+    const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+    bumpMap.wrapS = THREE.RepeatWrapping;
+    bumpMap.wrapT = THREE.RepeatWrapping;
+
+    return { map, emissiveMap, bumpMap };
+}
+
+const skyscraperTexSets = [
+    createSkyscraperPBRTextures(2, 'glass'),
+    createSkyscraperPBRTextures(9, 'artdeco'),
+    createSkyscraperPBRTextures(17, 'glass'),
+    createSkyscraperPBRTextures(25, 'artdeco')
+];
     const coolLights = ['#bae6fd', '#e0f2fe', '#7dd3fc', '#c7d2fe'];
 
     for (let r = 0; r < rows; r++) {
@@ -783,47 +793,47 @@ function createWetAsphaltTextures() {
 const wetRoadTextures = createWetAsphaltTextures();
 
 // ==========================================
-// 5. MODÈLE 3D ARTICULÉ DE SPIDER-MAN (VUE DE DOS HD)
+// 6. FIL DE TOILE LUMINEUX TENDU (TUBE 3D), ANCRAGE & PARTICULES
 // ==========================================
-function createDetailedSpiderMan() {
-    const heroGroup = new THREE.Group();
+const webMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xe0f2fe,
+    emissiveIntensity: 1.85,
+    roughness: 0.15,
+    metalness: 0.1
+});
 
-    const redSuitMat = new THREE.MeshStandardMaterial({
-        map: suitTextures.redSuitMap,
-        roughness: 0.38,
-        metalness: 0.22
-    });
+// Fil de toile principal tendu avec léger effet de vibration/tension
+const webGeometry = new THREE.CylinderGeometry(0.055, 0.045, 1, 10);
+webGeometry.translate(0, 0.5, 0);
+webGeometry.rotateX(Math.PI / 2);
 
-    const blueSuitMat = new THREE.MeshStandardMaterial({
-        map: suitTextures.blueSuitMap,
-        roughness: 0.48,
-        metalness: 0.15
-    });
+const webMesh = new THREE.Mesh(webGeometry, webMaterial);
+webMesh.visible = false;
+scene.add(webMesh);
 
-    // Yeux blancs lumineux qui ressortent la nuit grâce au Bloom
-    const eyeLensMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xe0f2fe,
-        emissiveIntensity: 1.4,
-        roughness: 0.1
-    });
+// Fil secondaire fin d'armature pour renforcer l'aspect "toile filée" à haute vitesse
+const webStrandSecondary = new THREE.Mesh(webGeometry, webMaterial);
+webStrandSecondary.scale.set(0.45, 0.45, 1);
+webStrandSecondary.visible = false;
+scene.add(webStrandSecondary);
 
-    const blackWebMat = new THREE.MeshStandardMaterial({
-        color: 0x090d16,
-        roughness: 0.3,
-        metalness: 0.5
-    });
-
-    const rootSpinPivot = new THREE.Group();
-    heroGroup.add(rootSpinPivot);
-
-    // Bassin / Hanches bleues
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.31, 0.36, 16), blueSuitMat);
-    pelvis.position.y = -0.24;
-    rootSpinPivot.add(pelvis);
-
-    // Ceinture rouge pointue
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.11, 16), redSuitMat);
+// Point d'accroche / toile plaquée sur la corniche ou façade de l'immeuble
+const anchorGroup = new THREE.Group();
+const anchorCore = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), webMaterial);
+const anchorHalo = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 1.15, 18),
+    new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.75
+    })
+);
+anchorHalo.rotation.x = Math.PI / 2;
+anchorGroup.add(anchorCore, anchorHalo);
+anchorGroup.visible = false;
+scene.add(anchorGroup);
     belt.position.y = -0.06;
     rootSpinPivot.add(belt);
 
@@ -1198,13 +1208,28 @@ const beaconMat = new THREE.MeshStandardMaterial({
 const buildingMaterials = skyscraperTexSets.map(set => new THREE.MeshStandardMaterial({
     map: set.map,
     emissiveMap: set.emissiveMap,
+    bumpMap: set.bumpMap,
+    bumpScale: 0.32,
     emissive: 0xffffff,
-    emissiveIntensity: 1.15,
-    roughness: 0.25,
-    metalness: 0.55
+    emissiveIntensity: 1.2,
+    roughness: 0.24,
+    metalness: 0.58
 }));
 
-const rooftopDetailMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.4 });
+const trimMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x26344d,
+    roughness: 0.35,
+    metalness: 0.78
+});
+
+const lobbyGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 1.65,
+    roughness: 0.2
+});
+
+const rooftopDetailMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.5 });
 const waterTankWoodMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 });
 const helipadGlowMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
@@ -1220,26 +1245,114 @@ const neonMaterials = neonBillboards.map(tex => new THREE.MeshStandardMaterial({
     roughness: 0.2
 }));
 
+/**
+ * Construit un gratte-ciel architectural multi-niveaux à décrochements (Art Deco / Tour Moderne NYC)
+ * avec socle/lobby éclairé, corniches en relief, pilastres d'angle et couronnement détaillé.
+ */
+function createDetailedSkyscraper(width, depth, totalHeight, bMat) {
+    const towerGroup = new THREE.Group();
+
+    // 1. Podium / Socle bas avec vitrines de hall (lobby) lumineuses et colonnes
+    const podiumH = Math.min(22, totalHeight * 0.16);
+    const podiumW = width + 3.2;
+    const podiumD = depth + 2.4;
+
+    const podiumMesh = new THREE.Mesh(new THREE.BoxGeometry(podiumW, podiumH, podiumD), trimMetalMat);
+    podiumMesh.position.y = podiumH * 0.5;
+    towerGroup.add(podiumMesh);
+
+    // Bandeau lumineux du hall d'entrée / commerces au rez-de-chaussée
+    const lobbyStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(podiumW + 0.25, 3.2, podiumD + 0.25),
+        lobbyGlowMat
+    );
+    lobbyStrip.position.y = 3.2;
+    towerGroup.add(lobbyStrip);
+
+    // Corniche supérieure du podium
+    const podiumCornice = new THREE.Mesh(
+        new THREE.BoxGeometry(podiumW + 1.4, 1.3, podiumD + 1.4),
+        trimMetalMat
+    );
+    podiumCornice.position.y = podiumH;
+    towerGroup.add(podiumCornice);
+
+    // 2. Corps principal (Shaft) avec pilastres d'angle saillants
+    const shaftH = totalHeight * 0.68;
+    const shaftMesh = new THREE.Mesh(new THREE.BoxGeometry(width, shaftH, depth), bMat);
+    shaftMesh.position.y = podiumH * 0.7 + shaftH * 0.5;
+    towerGroup.add(shaftMesh);
+
+    // Pilastres / nervures verticales aux 4 coins pour accentuer la silhouette nocturne
+    [-width * 0.5, width * 0.5].forEach((cx) => {
+        [-depth * 0.5, depth * 0.5].forEach((cz) => {
+            const cornerRib = new THREE.Mesh(
+                new THREE.BoxGeometry(1.15, shaftH, 1.15),
+                trimMetalMat
+            );
+            cornerRib.position.set(cx, podiumH * 0.7 + shaftH * 0.5, cz);
+            towerGroup.add(cornerRib);
+        });
+    });
+
+    // Corniche intermédiaire en saillie
+    const midY = podiumH * 0.7 + shaftH;
+    const midCornice = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 1.6, 1.4, depth + 1.6),
+        trimMetalMat
+    );
+    midCornice.position.y = midY;
+    towerGroup.add(midCornice);
+
+    // 3. Décrochement supérieur (Setback / Couronne) affiné
+    const crownW = width * 0.74;
+    const crownD = depth * 0.74;
+    const crownH = Math.max(16, totalHeight * 0.22);
+    const crownMesh = new THREE.Mesh(new THREE.BoxGeometry(crownW, crownH, crownD), bMat);
+    crownMesh.position.y = midY + crownH * 0.5;
+    towerGroup.add(crownMesh);
+
+    // Couronne lumineuse périmétrique sous le toit supérieur
+    const topY = midY + crownH;
+    const crownRim = new THREE.Mesh(
+        new THREE.BoxGeometry(crownW + 1.1, 1.2, crownD + 1.1),
+        trimMetalMat
+    );
+    crownRim.position.y = topY;
+    towerGroup.add(crownRim);
+
+    return {
+        group: towerGroup,
+        topY,
+        crownW,
+        crownD
+    };
+}
+
 function addRooftopDetails(group, bx, by, bz, width, depth, yaw) {
     const roofGroup = new THREE.Group();
     roofGroup.position.set(bx, by, bz);
     roofGroup.rotation.y = yaw;
 
-    // Corniche de toit
-    const parapet = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 1.6, depth + 0.8), rooftopDetailMat);
-    parapet.position.y = 0.8;
+    // Corniche de toit en relief
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 1.5, depth + 0.8), rooftopDetailMat);
+    parapet.position.y = 0.75;
     roofGroup.add(parapet);
 
-    // Étage technique / Cage d'ascenseur
+    // Étage technique / Cage d'ascenseur + unités CVC (HVAC)
     const penthouse = new THREE.Mesh(
-        new THREE.BoxGeometry(width * 0.45, 5.5, depth * 0.45),
+        new THREE.BoxGeometry(width * 0.44, 5.2, depth * 0.44),
         rooftopDetailMat
     );
-    penthouse.position.set((Math.random() - 0.5) * 3, 2.75, (Math.random() - 0.5) * 3);
+    penthouse.position.set((Math.random() - 0.5) * 2.2, 2.6, (Math.random() - 0.5) * 2.2);
     roofGroup.add(penthouse);
 
+    const hvacUnit = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 2.4), trimMetalMat);
+    hvacUnit.position.set(-width * 0.25, 1.1, -depth * 0.15);
+    roofGroup.add(hvacUnit);
+
     // Château d'eau new-yorkais en bois sur pilotis
-    if (Math.random() > 0.4) {
+    if (Math.random() > 0.35) {
         const tankGroup = new THREE.Group();
         tankGroup.position.set(width * 0.24, 0, -depth * 0.22);
 
@@ -1255,16 +1368,16 @@ function addRooftopDetails(group, bx, by, bz, width, depth, yaw) {
     }
 
     // Héliport illuminé ou antenne balisée
-    if (Math.random() > 0.55) {
-        const pad = new THREE.Mesh(new THREE.RingGeometry(4.2, 5.2, 24), helipadGlowMat);
+    if (Math.random() > 0.52) {
+        const pad = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.5, 24), helipadGlowMat);
         pad.rotation.x = -Math.PI / 2;
-        pad.position.set(-width * 0.18, 0.25, depth * 0.18);
+        pad.position.set(-width * 0.16, 0.25, depth * 0.16);
         roofGroup.add(pad);
     } else {
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.45, 18, 8), poleMat);
-        spire.position.set(0, 12, 0);
+        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.45, 20, 8), poleMat);
+        spire.position.set(0, 12.5, 0);
         const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 10), beaconMat);
-        beacon.position.set(0, 21, 0);
+        beacon.position.set(0, 23, 0);
         roofGroup.add(spire, beacon);
     }
 
@@ -1297,7 +1410,7 @@ function spawnChunk(zPos) {
     roadSeg.position.set(xMid, 0.05, zMid);
     chunkGroup.add(roadSeg);
 
-    // 2. Lampadaires, gratte-ciel sculptés et panneaux néon
+    // 2. Lampadaires, gratte-ciel sculptés multi-niveaux et panneaux néon
     [-1, 1].forEach((side) => {
         const lampOffset = side * (CONFIG.roadWidth * 0.5 + 1.5);
         const lampX = xMid + Math.cos(yawMid) * lampOffset;
@@ -1316,49 +1429,50 @@ function spawnChunk(zPos) {
         bulb.position.set(lampX - side * 1.8 * Math.cos(yawMid), 9.25, lampZ + side * 1.8 * Math.sin(yawMid));
         chunkGroup.add(bulb);
 
-        // Gratte-ciel principal à étages (base large + tour en retrait sur certains bâtiments)
-        const width = 23 + Math.random() * 12;
-        const depth = CONFIG.chunkLength + 4;
-        const height = 88 + Math.random() * 98;
+        // Gratte-ciel principal multi-niveaux avec décrochements et relief architectural
+        const width = 23 + Math.random() * 11;
+        const depth = CONFIG.chunkLength + 2.5;
+        const height = 84 + Math.random() * 92;
 
         const bMat = buildingMaterials[Math.floor(Math.random() * buildingMaterials.length)];
-        const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), bMat);
-        const latDist = side * (CONFIG.avenueWidth / 2 + width / 2 + 2.5);
+        const towerData = createDetailedSkyscraper(width, depth, height, bMat);
+
+        const latDist = side * (CONFIG.avenueWidth / 2 + width / 2 + 3.2);
         const bX = xMid + Math.cos(yawMid) * latDist;
         const bZ = zMid - Math.sin(yawMid) * latDist;
 
-        building.position.set(bX, height / 2, bZ);
-        building.rotation.y = yawMid;
-        chunkGroup.add(building);
+        towerData.group.position.set(bX, 0, bZ);
+        towerData.group.rotation.y = yawMid;
+        chunkGroup.add(towerData.group);
 
-        // Détails architecturaux sur le toit
-        addRooftopDetails(chunkGroup, bX, height, bZ, width, depth, yawMid);
+        // Détails architecturaux sur le sommet du décrochement
+        addRooftopDetails(chunkGroup, bX, towerData.topY, bZ, towerData.crownW, towerData.crownD, yawMid);
 
-        // Panneau publicitaire néon lumineux sur la façade
-        if (Math.random() > 0.52) {
+        // Panneau publicitaire néon lumineux monté proprement sur la façade
+        if (Math.random() > 0.48) {
             const signMat = neonMaterials[Math.floor(Math.random() * neonMaterials.length)];
             const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 6.2), signMat);
-            const faceOffset = latDist - side * (width / 2 + 0.4);
+            const faceOffset = latDist - side * (width / 2 + 0.65);
             signMesh.position.set(
                 xMid + Math.cos(yawMid) * faceOffset,
-                34 + Math.random() * 34,
+                32 + Math.random() * 32,
                 zMid - Math.sin(yawMid) * faceOffset
             );
             signMesh.rotation.y = yawMid + (side === 1 ? -Math.PI / 2 : Math.PI / 2);
             chunkGroup.add(signMesh);
         }
 
-        // Deuxième rangée de gratte-ciel en arrière-plan pour une skyline dense
-        const bgHeight = 120 + Math.random() * 115;
-        const bgBuilding = new THREE.Mesh(new THREE.BoxGeometry(36, bgHeight, depth + 10), bMat);
-        const bgLatDist = side * (CONFIG.avenueWidth / 2 + width + 28);
-        bgBuilding.position.set(
-            xMid + Math.cos(yawMid) * bgLatDist,
-            bgHeight / 2,
-            zMid - Math.sin(yawMid) * bgLatDist
-        );
-        bgBuilding.rotation.y = yawMid;
-        chunkGroup.add(bgBuilding);
+        // Deuxième rangée de gratte-ciel sculptés en arrière-plan pour une skyline dense
+        const bgWidth = 32 + Math.random() * 10;
+        const bgHeight = 115 + Math.random() * 110;
+        const bgTower = createDetailedSkyscraper(bgWidth, depth + 8, bgHeight, bMat);
+        const bgLatDist = side * (CONFIG.avenueWidth / 2 + width + 29);
+        const bgX = xMid + Math.cos(yawMid) * bgLatDist;
+        const bgZ = zMid - Math.sin(yawMid) * bgLatDist;
+
+        bgTower.group.position.set(bgX, 0, bgZ);
+        bgTower.group.rotation.y = yawMid;
+        chunkGroup.add(bgTower.group);
     });
 
     // 3. Arcs de pièces d'or HDR suivant la trajectoire de balancement
@@ -1394,238 +1508,7 @@ function spawnChunk(zPos) {
 }
 
 // ==========================================
-// 8B. TRAFIC NOCTURNE RÉALISTE DANS LES DEUX SENS (TAXIS, POLICE NYPD, BUS, SPORTIVES)
-// ==========================================
-const trafficCars = [];
-
-const headlightBeamGeo = new THREE.PlaneGeometry(3.2, 14);
-headlightBeamGeo.rotateX(-Math.PI / 2);
-const headlightBeamMat = new THREE.MeshBasicMaterial({
-    color: 0xfef9c3,
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false
-});
-
-const headBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xfef08a,
-    emissiveIntensity: 3.0
-});
-const tailBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xff0000,
-    emissive: 0xef4444,
-    emissiveIntensity: 2.8
-});
-const policeBlueMat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    emissive: 0x0284c7,
-    emissiveIntensity: 3.2
-});
-const policeRedMat = new THREE.MeshStandardMaterial({
-    color: 0xf87171,
-    emissive: 0xdc2626,
-    emissiveIntensity: 3.2
-});
-const cabinGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x050811,
-    roughness: 0.1,
-    metalness: 0.9
-});
-const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.8 });
-const taxiSignMat = new THREE.MeshStandardMaterial({
-    color: 0xfef08a,
-    emissive: 0xfacc15,
-    emissiveIntensity: 2.2
-});
-
-function createDetailedVehicle(vehicleType) {
-    const carGroup = new THREE.Group();
-
-    let colorHex = 0xfacc15;
-    let width = 2.15;
-    let bodyHeight = 0.85;
-    let length = 4.5;
-    let cabinLen = 2.4;
-
-    if (vehicleType === 'taxi') {
-        colorHex = 0xfacc15;
-    } else if (vehicleType === 'police') {
-        colorHex = 0xf8fafc;
-    } else if (vehicleType === 'bus') {
-        colorHex = 0x1d4ed8;
-        width = 2.55;
-        bodyHeight = 2.25;
-        length = 9.2;
-        cabinLen = 8.4;
-    } else {
-        const sportColors = [0xdc2626, 0x0f172a, 0xe2e8f0, 0x0284c7];
-        colorHex = sportColors[Math.floor(Math.random() * sportColors.length)];
-        bodyHeight = 0.72;
-        length = 4.3;
-        cabinLen = 2.0;
-    }
-
-    const bodyMat = new THREE.MeshStandardMaterial({
-        color: colorHex,
-        roughness: 0.25,
-        metalness: 0.65
-    });
-
-    // Châssis principal
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(width, bodyHeight, length), bodyMat);
-    chassis.position.y = bodyHeight * 0.5 + 0.28;
-    carGroup.add(chassis);
-
-    // Habitacle vitré
-    if (vehicleType !== 'bus') {
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(width * 0.82, 0.68, cabinLen), cabinGlassMat);
-        cabin.position.set(0, bodyHeight + 0.56, 0.12);
-        carGroup.add(cabin);
-    } else {
-        // Bande vitrée panoramique du bus MTA
-        const busWindows = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, 0.9, length - 0.8), cabinGlassMat);
-        busWindows.position.set(0, 1.85, 0);
-        carGroup.add(busWindows);
-    }
-
-    // 4 Roues
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const wheelZ = length * 0.32;
-    [-width * 0.48, width * 0.48].forEach((wx) => {
-        [-wheelZ, wheelZ].forEach((wz) => {
-            const w = new THREE.Mesh(wheelGeo, wheelMat);
-            w.position.set(wx, 0.36, wz);
-            carGroup.add(w);
-        });
-    });
-
-    // Accessoires spécifiques : Enseigne Taxi ou Gyrophare Police NYPD
-    let policeBar = null;
-    if (vehicleType === 'taxi') {
-        const taxiSign = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.26, 0.36), taxiSignMat);
-        taxiSign.position.set(0, bodyHeight + 0.98, 0.1);
-        carGroup.add(taxiSign);
-    } else if (vehicleType === 'police') {
-        policeBar = new THREE.Group();
-        policeBar.position.set(0, bodyHeight + 0.96, 0.1);
-        const blueBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.24), policeBlueMat);
-        blueBeacon.position.x = -0.26;
-        const redBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.24), policeRedMat);
-        redBeacon.position.x = 0.26;
-        policeBar.add(blueBeacon, redBeacon);
-        carGroup.add(policeBar);
-    }
-
-    // Phares avant HDR (-Z) + Cône lumineux sur l'asphalte mouillé
-    const frontZ = -length * 0.5 - 0.02;
-    [-width * 0.34, width * 0.34].forEach((xOff) => {
-        const headLight = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.1), headBulbMat);
-        headLight.position.set(xOff, 0.72, frontZ);
-        carGroup.add(headLight);
-    });
-
-    const beam = new THREE.Mesh(headlightBeamGeo, headlightBeamMat);
-    beam.position.set(0, 0.12, frontZ - 6.8);
-    carGroup.add(beam);
-
-    // Feux arrière rouges HDR (+Z)
-    const backZ = length * 0.5 + 0.02;
-    [-width * 0.34, width * 0.34].forEach((xOff) => {
-        const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.1), tailBulbMat);
-        tailLight.position.set(xOff, 0.72, backZ);
-        carGroup.add(tailLight);
-    });
-
-    return { mesh: carGroup, policeBar, phase: Math.random() * 10 };
-}
-
-function initTraffic() {
-    trafficCars.forEach(c => scene.remove(c.mesh));
-    trafficCars.length = 0;
-
-    const lanes = [
-        { offset: -10.5, dir: 1, baseSpeed: 22 },
-        { offset: -4.8,  dir: 1, baseSpeed: 17 },
-        { offset: 4.8,   dir: -1, baseSpeed: 19 },
-        { offset: 10.5,  dir: -1, baseSpeed: 25 }
-    ];
-
-    const types = ['taxi', 'taxi', 'sport', 'police', 'bus', 'sport'];
-
-    for (let i = 0; i < CONFIG.trafficCount; i++) {
-        const lane = lanes[i % lanes.length];
-        const vType = types[i % types.length];
-        const built = createDetailedVehicle(vType);
-
-        const startZ = state.pos.z + 65 - (i * (540 / CONFIG.trafficCount)) + (Math.random() - 0.5) * 14;
-        scene.add(built.mesh);
-
-        trafficCars.push({
-            mesh: built.mesh,
-            policeBar: built.policeBar,
-            phase: built.phase,
-            laneOffset: lane.offset,
-            dir: lane.dir,
-            speed: (vType === 'bus' ? lane.baseSpeed * 0.78 : lane.baseSpeed) + Math.random() * 8,
-            z: startZ
-        });
-    }
-}
-
-function updateTraffic(dt) {
-    const time = performance.now() * 0.008;
-    for (let i = 0; i < trafficCars.length; i++) {
-        const car = trafficCars[i];
-
-        car.z += car.dir * car.speed * dt;
-
-        if (car.z > state.pos.z + 90) {
-            car.z = state.pos.z - 480 - Math.random() * 40;
-        } else if (car.z < state.pos.z - 510) {
-            car.z = state.pos.z + 70 + Math.random() * 25;
-        }
-
-        const roadCenterX = getRoadCenterX(car.z);
-        const yaw = getRoadYaw(car.z);
-
-        car.mesh.position.set(
-            roadCenterX + Math.cos(yaw) * car.laneOffset,
-            0.06,
-            car.z - Math.sin(yaw) * car.laneOffset
-        );
-
-        car.mesh.rotation.y = yaw + (car.dir === 1 ? Math.PI : 0);
-
-        // Alternance lumineuse des gyrophares de police
-        if (car.policeBar) {
-            const flash = Math.sin(time + car.phase) > 0;
-            car.policeBar.children[0].visible = flash;
-            car.policeBar.children[1].visible = !flash;
-        }
-    }
-}
-
-function initCity() {
-    chunks.forEach(c => scene.remove(c.group));
-    chunks.length = 0;
-    activeCoins.forEach(c => scene.remove(c.mesh));
-    activeCoins.length = 0;
-    activeParticles.forEach(p => scene.remove(p.mesh));
-    activeParticles.length = 0;
-
-    nextChunkZ = 72;
-    for (let i = 0; i < CONFIG.visibleChunks; i++) {
-        spawnChunk(nextChunkZ);
-        nextChunkZ -= CONFIG.chunkLength;
-    }
-
-    initTraffic();
-}
-
-// ==========================================
-// 9. MÉCANIQUES DE BALANCEMENT TOILE D'ARAIGNÉE
+// 9. MÉCANIQUES DE BALANCEMENT TOILE D'ARAIGNÉE (PENDULE 3D TENDU)
 // ==========================================
 function attachWeb() {
     if (state.isSwinging) return;
@@ -1643,21 +1526,29 @@ function attachWeb() {
     }
     state.lastSwingSide = state.swingSide;
 
-    const anchorZ = state.pos.z - (28 + Math.min(Math.abs(state.vel.z) * 0.35, 18));
+    // Ancrage en hauteur sur les corniches/façades des immeubles en avant
+    const forwardSpeedMag = Math.abs(state.vel.z);
+    const anchorZ = state.pos.z - (26 + Math.min(forwardSpeedMag * 0.42, 22));
     const roadCenterAtAnchor = getRoadCenterX(anchorZ);
-    const anchorX = roadCenterAtAnchor + state.swingSide * (CONFIG.avenueWidth * 0.55);
-    const anchorY = Math.max(state.pos.y + 25, 62 + Math.random() * 24);
+    const anchorX = roadCenterAtAnchor + state.swingSide * (CONFIG.avenueWidth * 0.54 + 4.5);
+    const anchorY = THREE.MathUtils.clamp(state.pos.y + 30 + Math.random() * 12, 64, 148);
 
     state.anchorPoint.set(anchorX, anchorY, anchorZ);
-    state.ropeLength = Math.max(18, state.pos.distanceTo(state.anchorPoint) * 0.94);
+
+    const initialDist = state.pos.distanceTo(state.anchorPoint);
+    state.ropeLength = Math.max(20, initialDist * 0.92);
+    state.targetRopeLength = Math.max(19, state.ropeLength * 0.88);
+    state.webSlack = 0.22; // Micro-mou initial qui se tend vivement ("taut snap")
 
     if (state.vel.z > -CONFIG.baseForwardSpeed) {
         state.vel.z = -CONFIG.baseForwardSpeed;
     }
 
     webMesh.visible = true;
-    anchorFlashMesh.visible = true;
-    anchorFlashMesh.position.copy(state.anchorPoint);
+    webStrandSecondary.visible = true;
+    anchorGroup.visible = true;
+    anchorGroup.position.copy(state.anchorPoint);
+    anchorGroup.lookAt(state.pos);
     sound.playWebShoot();
     updateHintText();
 }
@@ -1667,11 +1558,28 @@ function releaseWeb(isJumpBoost = true) {
 
     state.isSwinging = false;
     webMesh.visible = false;
-    anchorFlashMesh.visible = false;
+    webStrandSecondary.visible = false;
+    anchorGroup.visible = false;
 
     if (isJumpBoost) {
-        state.vel.y = Math.max(state.vel.y + 11.5, 14.5);
-        state.vel.z = Math.max(state.vel.z * 1.09, -CONFIG.maxForwardSpeed);
+        // Projection tangentielle énergique lorsque le joueur relâche en montant ou en pleine vitesse
+        const toHero = new THREE.Vector3().subVectors(state.pos, state.anchorPoint);
+        if (toHero.lengthSq() > 0.001) {
+            const radialDir = toHero.normalize();
+            const tangentForward = new THREE.Vector3(
+                radialDir.x * 0.25,
+                Math.max(0.45, -radialDir.y * 0.65),
+                -1.0
+            ).normalize();
+
+            const launchSpeed = Math.min(CONFIG.maxForwardSpeed, Math.hypot(state.vel.z, state.vel.y) * 1.12 + 8.5);
+            state.vel.y = Math.max(state.vel.y + 13.0, tangentForward.y * launchSpeed * 0.48 + 9.0);
+            state.vel.z = Math.max(state.vel.z * 1.11 - 4.0, -CONFIG.maxForwardSpeed);
+            state.lateralVel += tangentForward.x * 10.5;
+        } else {
+            state.vel.y = Math.max(state.vel.y + 12.5, 15.0);
+            state.vel.z = Math.max(state.vel.z * 1.1, -CONFIG.maxForwardSpeed);
+        }
         sound.playReleaseJump();
     }
     updateHintText();
@@ -1762,6 +1670,7 @@ function updatePhysics(dt) {
     state.lateralVel *= 0.93;
     state.localOffsetX += state.lateralVel * dt;
 
+    // Gravité accélérant la descente et convertissant l'énergie potentielle en vitesse tangentielle
     state.vel.y += CONFIG.gravity * dt;
     if (state.vel.z > -CONFIG.baseForwardSpeed) {
         state.vel.z -= 28 * dt;
@@ -1773,22 +1682,44 @@ function updatePhysics(dt) {
     const currentRoadX = getRoadCenterX(state.pos.z);
     state.pos.x = currentRoadX + state.localOffsetX;
 
+    // Dynamique de pendule 3D : décomposition radiale / tangentielle et tension ferme de la toile
     if (state.isSwinging) {
         state.webShootTime += dt;
-        const toHero = new THREE.Vector3().subVectors(state.pos, state.anchorPoint);
-        const currentDist = toHero.length();
+        state.webSlack = Math.max(0, state.webSlack - dt * 2.4);
+        state.ropeLength = THREE.MathUtils.lerp(state.ropeLength, state.targetRopeLength, 4.5 * dt);
 
-        if (currentDist > state.ropeLength) {
-            const normal = toHero.clone().normalize();
-            state.pos.copy(state.anchorPoint).addScaledVector(normal, state.ropeLength);
-            state.localOffsetX = state.pos.x - getRoadCenterX(state.pos.z);
+        const ropeVec = new THREE.Vector3().subVectors(state.pos, state.anchorPoint);
+        const currentDist = ropeVec.length();
+        const effectiveLength = state.ropeLength + state.webSlack * 2.2;
 
-            state.lateralVel += state.swingSide * 14 * dt;
+        if (currentDist > 0.0001) {
+            const radialDir = ropeVec.clone().divideScalar(currentDist);
 
-            const radialSpeed = state.vel.dot(normal);
-            if (radialSpeed > 0) {
-                state.vel.addScaledVector(normal, -radialSpeed);
-                state.vel.z -= 18 * dt;
+            // Décomposition de la vitesse en composante radiale et composante tangentielle
+            const radialSpeed = state.vel.dot(radialDir);
+            const radialVel = radialDir.clone().multiplyScalar(radialSpeed);
+            const tangentialVel = state.vel.clone().sub(radialVel);
+
+            // Conversion de l'énergie de balancier vers l'avant et le côté choisi
+            const swingDrive = new THREE.Vector3(
+                state.swingSide * 13.5,
+                Math.max(0, -radialDir.y) * 9.5,
+                -22.0
+            );
+            tangentialVel.addScaledVector(swingDrive, dt);
+
+            // Si la corde est tendue (distance >= longueur effective), on bloque l'étirement radial
+            // et on conserve la vitesse tangentielle pour un arc fluide et vif
+            if (currentDist >= effectiveLength) {
+                state.pos.copy(state.anchorPoint).addScaledVector(radialDir, effectiveLength);
+                state.localOffsetX = state.pos.x - getRoadCenterX(state.pos.z);
+
+                const clampedRadialSpeed = Math.min(0, radialSpeed);
+                state.vel.copy(tangentialVel).addScaledVector(radialDir, clampedRadialSpeed * 0.25);
+                state.lateralVel += state.swingSide * 15.0 * dt;
+            } else {
+                // Phase de prise d'élan : léger amortissement radial sans bloquer la chute
+                state.vel.copy(tangentialVel).addScaledVector(radialDir, radialSpeed * 0.96);
             }
         }
 
@@ -1830,15 +1761,31 @@ function updatePhysics(dt) {
         state.vel.z = -CONFIG.maxForwardSpeed;
     }
 
-    // Mise à jour du fil de toile lumineux avec effet d'extension rapide
+    // Mise à jour du fil de toile tendu reliant la main tendue au point d'ancrage 3D
     if (state.isSwinging) {
-        const handPos = state.pos.clone().add(new THREE.Vector3(state.swingSide * 0.48, 1.05, -0.25));
+        const handPos = state.pos.clone().add(new THREE.Vector3(state.swingSide * 0.52, 1.12, -0.32));
+        const shootExtend = Math.min(1, state.webShootTime * 22);
+        const targetEnd = handPos.clone().lerp(state.anchorPoint, shootExtend);
+        const spanDist = handPos.distanceTo(targetEnd);
+
+        // Léger arc de tension ("taut snap") qui disparaît instantanément lorsque la toile est tendue
+        const slackArc = Math.sin(shootExtend * Math.PI) * state.webSlack * 1.8;
+        const midPoint = handPos.clone().lerp(targetEnd, 0.5);
+        midPoint.y -= slackArc;
+
         webMesh.position.copy(handPos);
-        webMesh.lookAt(state.anchorPoint);
-        const fullDist = handPos.distanceTo(state.anchorPoint);
-        const shootExtend = Math.min(1, state.webShootTime * 16);
-        webMesh.scale.set(1, 1, fullDist * shootExtend);
-        anchorFlashMesh.scale.setScalar(1 + Math.sin(performance.now() * 0.02) * 0.25);
+        webMesh.lookAt(midPoint.clone().lerp(targetEnd, 0.5));
+        webMesh.scale.set(1, 1, Math.max(0.01, spanDist));
+
+        webStrandSecondary.position.copy(handPos).add(new THREE.Vector3(0, -0.06, 0));
+        webStrandSecondary.lookAt(targetEnd);
+        webStrandSecondary.scale.set(0.45, 0.45, Math.max(0.01, spanDist));
+
+        anchorGroup.position.copy(state.anchorPoint);
+        anchorGroup.lookAt(camera.position);
+        const pulseScale = 1 + Math.sin(performance.now() * 0.022) * 0.22;
+        anchorCore.scale.setScalar(pulseScale);
+        anchorHalo.scale.setScalar(pulseScale * 1.15);
     }
 
     animateDetailedHero(dt, steerInput);
@@ -2153,8 +2100,10 @@ function resetGame() {
     state.localOffsetX = 0;
     state.lateralVel = 0;
     state.isSwinging = false;
+    state.webSlack = 0;
     webMesh.visible = false;
-    anchorFlashMesh.visible = false;
+    webStrandSecondary.visible = false;
+    anchorGroup.visible = false;
     state.pos.set(getRoadCenterX(0), 44, 0);
     state.vel.set(0, 4, -36);
     initCity();
