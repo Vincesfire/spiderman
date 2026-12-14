@@ -42,28 +42,27 @@
             font-family: 'Orbitron', sans-serif;
         }
 
-        /* Effets néon et verre */
         .hud-glass {
-            background: rgba(10, 15, 32, 0.65);
+            background: rgba(10, 15, 32, 0.68);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
 
         .gold-glow {
-            text-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+            text-shadow: 0 0 12px rgba(250, 204, 21, 0.8);
         }
 
         .spider-btn {
             background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-            box-shadow: 0 6px 25px rgba(239, 68, 68, 0.5), inset 0 1px 1px rgba(255,255,255,0.4);
+            box-shadow: 0 6px 25px rgba(239, 68, 68, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4);
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
 
         .spider-btn:hover {
             transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.7), inset 0 1px 1px rgba(255,255,255,0.5);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.5);
         }
 
         .spider-btn:active {
@@ -71,23 +70,22 @@
         }
 
         @keyframes pulseRing {
-            0% { transform: scale(0.95); opacity: 0.7; }
+            0% { transform: scale(0.95); opacity: 0.75; }
             50% { transform: scale(1.05); opacity: 1; }
-            100% { transform: scale(0.95); opacity: 0.7; }
+            100% { transform: scale(0.95); opacity: 0.75; }
         }
 
         .animate-pulse-slow {
             animation: pulseRing 2.5s infinite ease-in-out;
         }
 
-        /* Notification flottante de gain */
         .coin-popup {
             position: absolute;
             pointer-events: none;
             font-family: 'Orbitron', sans-serif;
             font-weight: 800;
             color: #fde047;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 0 12px rgba(250, 204, 21, 0.8);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(250, 204, 21, 0.85);
             animation: floatUpFade 0.85s ease-out forwards;
             z-index: 25;
         }
@@ -102,9 +100,7 @@
 <body>
 
 <div id="game-container">
-    <!-- Canvas 3D généré par Three.js -->
-
-    <!-- HUD Supérieur (Toujours visible en jeu) -->
+    <!-- HUD Supérieur -->
     <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 sm:p-5 flex justify-between items-start pointer-events-none z-20">
         <!-- Compteur Argent Virtuel & Combo -->
         <div class="flex flex-col gap-2">
@@ -125,15 +121,15 @@
             </div>
         </div>
 
-        <!-- Indicateurs droite : Vitesse, Virage, Son, Menu -->
+        <!-- Indicateurs droite : Vitesse, Son, Pause -->
         <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
-            <div class="hud-glass rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 text-right hidden xs:block sm:block">
+            <div class="hud-glass rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 text-right hidden sm:block">
                 <div class="text-[10px] uppercase tracking-wider text-cyan-300 font-semibold">Vitesse</div>
                 <div id="speed-display" class="font-display font-bold text-sm sm:text-lg text-white">0 km/h</div>
             </div>
 
             <!-- Bouton Audio -->
-            <button id="sound-toggle" aria-label="Activer ou couper le son" class="hud-glass hover:bg-slate-800/80 active:scale-95 transition rounded-2xl p-3 sm:p-3.5 text-white flex items-center justify-center">
+            <button id="sound-toggle" aria-label="Activer ou couper le son" class="hud-glass hover:bg-slate-800/80 active:scale-95 transition rounded-2xl p-3 sm:p-3.5 text-white flex items-center justify-center cursor-pointer">
                 <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
                 </svg>
@@ -142,8 +138,8 @@
                 </svg>
             </button>
 
-            <!-- Bouton Pause / Infos -->
-            <button id="pause-btn" aria-label="Pause" class="hud-glass hover:bg-slate-800/80 active:scale-95 transition rounded-2xl p-3 sm:p-3.5 text-white flex items-center justify-center">
+            <!-- Bouton Pause -->
+            <button id="pause-btn" aria-label="Pause" class="hud-glass hover:bg-slate-800/80 active:scale-95 transition rounded-2xl p-3 sm:p-3.5 text-white flex items-center justify-center cursor-pointer">
                 <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
@@ -189,8 +185,8 @@
                         <span>⌨️ Clavier (PC)</span>
                     </div>
                     <ul class="text-xs text-slate-300 space-y-1">
-                        <li><strong class="text-white">Espace / W / ↑</strong> : Maintenir pour lancer la toile & se balancer, relâcher pour sauter.</li>
-                        <li><strong class="text-white">← / → ou A / D</strong> : Se diriger entre les buildings.</li>
+                        <li><strong class="text-white">Espace / Z / W / ↑</strong> : Maintenir pour lancer la toile, relâcher pour sauter.</li>
+                        <li><strong class="text-white">← / → ou Q / A / D</strong> : Se diriger dans les virages.</li>
                     </ul>
                 </div>
 
@@ -209,26 +205,128 @@
                 Balancez-vous de building en building à travers les virages de Manhattan la nuit, surplombez le trafic illuminé et traversez les <span class="text-yellow-300 font-bold">pièces d'or</span> !
             </p>
 
-            <button id="start-btn" class="spider-btn w-full py-3.5 sm:py-4 rounded-2xl font-display font-extrabold text-white text-base sm:text-lg tracking-wider uppercase cursor-pointer">
-                Lancer la balade
-            </button>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="start-btn" class="spider-btn flex-1 py-3.5 sm:py-4 rounded-2xl font-display font-extrabold text-white text-base sm:text-lg tracking-wider uppercase cursor-pointer">
+                    Lancer la balade
+                </button>
+                <button id="restart-btn" class="hidden hud-glass hover:bg-slate-800/80 py-3.5 sm:py-4 px-5 rounded-2xl font-display font-bold text-slate-200 text-sm sm:text-base uppercase cursor-pointer">
+                    Rejouer
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
 /**
- * SPIDER-SWING NYC - Jeu 3D Nocturne avec Three.js
- * Parcours sinueux continu (virages progressifs gauche/droite),
- * trafic routier nocturne bidirectionnel (taxis & voitures avec phares/feux arrière),
- * vue de dos centrée sur le personnage et collecte de pièces d'or.
+ * SPIDER-SWING NYC - Jeu 3D Nocturne Complet avec Three.js (r128)
+ * - Vue de dos centrée sur le personnage articulé en costume rouge et bleu
+ * - Parcours sinueux infini avec virages progressifs gauche/droite (repère curviligne)
+ * - Trafic routier nocturne dans les deux sens (taxis jaunes, berlines, SUV, phares et feux arrière)
+ * - Balancement de toile pendulaire + sauts acrobatiques + particules dorées lors de la collecte de pièces
+ * - Contrôles Clavier (AZERTY & QWERTY) et Tactiles Smartphone
  */
 
 // ==========================================
 // 1. SYSTÈME AUDIO PROCÉDURAL (WEB AUDIO API)
 // ==========================================
 class SoundEngine {
-// ... existing code ... -->
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
+    toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+    }
+
+    // Son "Thwip" synthétique au lancement de la toile
+    playWebShoot() {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(680, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } catch (e) {}
+    }
+
+    // Souffle d'air lors du saut / relâchement de toile
+    playReleaseJump() {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } catch (e) {}
+    }
+
+    // Tintement cristallin progressif selon le combo lors de la collecte d'une pièce
+    playCoin(combo = 1) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const pitchBoost = Math.min(combo - 1, 8) * 55;
+
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+
+            osc1.frequency.setValueAtTime(880 + pitchBoost, now);
+            osc1.frequency.setValueAtTime(1174.66 + pitchBoost, now + 0.06);
+
+            osc2.frequency.setValueAtTime(1760 + pitchBoost * 1.5, now);
+            osc2.frequency.setValueAtTime(2349.32 + pitchBoost * 1.5, now + 0.06);
+
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.29);
             osc2.stop(now + 0.29);
         } catch (e) {}
     }
@@ -248,7 +346,7 @@ const CONFIG = {
     steerForce: 38,         // Réactivité latérale
     chunkLength: 32,        // Pas longitudinal d'un segment d'avenue courbe
     visibleChunks: 18,      // Portée visuelle devant le héros
-    trafficCount: 26        // Nombre de véhicules actifs dans les deux sens
+    trafficCount: 28        // Nombre de véhicules actifs dans les deux sens
 };
 
 /**
@@ -257,8 +355,6 @@ const CONFIG = {
  * retourne le décalage latéral X du centre de la route, sa dérivée (pente) et l'angle de lacet.
  */
 function getRoadCenterX(z) {
-    // Combinaison harmonique fluide créant des virages amples à gauche et à droite
-    // avec un départ en ligne douce autour de z = 0
     const fadeIn = Math.min(1, Math.abs(z) / 140);
     const wave1 = Math.sin(z * 0.0042) * 145;
     const wave2 = Math.sin(z * 0.0095 + 0.8) * 58;
@@ -272,9 +368,7 @@ function getRoadSlope(z) {
 }
 
 function getRoadYaw(z) {
-    // Angle d'orientation de la tangente de la route vers l'avant (-Z)
-    const slope = getRoadSlope(z); // dx / dz
-    // Quand on avance vers -Z, dx = -slope * ds, donc l'angle par rapport à -Z est atan(slope)
+    const slope = getRoadSlope(z);
     return Math.atan(slope);
 }
 
@@ -284,11 +378,9 @@ const state = {
     money: 0,
     combo: 1,
     comboTimer: 0,
-    lastSwingSide: 1,       // Alterne gauche (-1) et droite (+1) naturellement
+    lastSwingSide: 1,
 
-    // Coordonnées du héros :
-    // localOffsetX : décalage latéral par rapport au centre de l'avenue courbe (-avenueWidth/2 à +avenueWidth/2)
-    // pos : position 3D réelle dans le monde (calculée via getRoadCenterX(pos.z) + localOffsetX)
+    // Coordonnées du héros dans le repère curviligne et dans le monde 3D
     localOffsetX: 0,
     lateralVel: 0,
     pos: new THREE.Vector3(0, 42, 0),
@@ -299,14 +391,14 @@ const state = {
     anchorPoint: new THREE.Vector3(),
     ropeLength: 35,
     swingSide: 1,
-    flipAngle: 0,           // Rotation salto lors d'un saut
+    flipAngle: 0,
 
     // Entrées utilisateur
     input: {
         holdWeb: false,
         left: false,
         right: false,
-        touchSteer: 0       // -1 à +1 sur mobile
+        touchSteer: 0
     }
 };
 
@@ -338,12 +430,12 @@ const moonLight = new THREE.DirectionalLight(0x8ab4f8, 1.15);
 moonLight.position.set(80, 180, -120);
 scene.add(moonLight);
 
-// Reflets néons venus d'en bas (ville illuminée)
+// Reflets néons venus d'en bas
 const cityGlowLight = new THREE.HemisphereLight(0x1e3a8a, 0xf59e0b, 0.6);
 scene.add(cityGlowLight);
 
 // ==========================================
-// 4. TEXTURES PROCÉDURALES (FENÊTRES & NÉONS)
+// 4. TEXTURES PROCÉDURALES (FENÊTRES, NÉONS & ROUTE)
 // ==========================================
 function createBuildingWindowTexture(seedOffset = 0) {
     const canvas = document.createElement('canvas');
@@ -351,11 +443,9 @@ function createBuildingWindowTexture(seedOffset = 0) {
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
 
-    // Façade sombre bleu-gris nuit
     ctx.fillStyle = '#090e1c';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Lignes architecturales verticales
     ctx.fillStyle = '#111930';
     for (let x = 0; x < canvas.width; x += 32) {
         ctx.fillRect(x, 0, 3, canvas.height);
@@ -371,7 +461,6 @@ function createBuildingWindowTexture(seedOffset = 0) {
     const palette = ['#fef08a', '#fde047', '#bae6fd', '#e0f2fe', '#fed7aa'];
 
     for (let r = 0; r < rows; r++) {
-        // Certains étages sont plus allumés que d'autres
         const floorLitChance = ((r + seedOffset) % 5 === 0) ? 0.65 : 0.32;
         for (let c = 0; c < cols; c++) {
             const hash = Math.sin((r * 31 + c * 17 + seedOffset * 13)) * 10000;
@@ -387,7 +476,6 @@ function createBuildingWindowTexture(seedOffset = 0) {
                     winH
                 );
             } else {
-                // Fenêtre éteinte avec léger reflet ciel
                 ctx.fillStyle = '#131d36';
                 ctx.fillRect(
                     c * (canvas.width / cols) + padX,
@@ -411,7 +499,6 @@ const buildingTextures = [
     createBuildingWindowTexture(19)
 ];
 
-// Texture d'enseigne néon publicitaire
 function createNeonSignTexture(text, bgColor, textColor) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -442,7 +529,6 @@ const neonTextures = [
     createNeonSignTexture('BROADWAY', '#3f1d0b', '#fb923c')
 ];
 
-// Texture d'asphalte nocturne avec 4 voies (double ligne jaune centrale + pointillés blancs)
 function createRoadSegmentTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -453,18 +539,18 @@ function createRoadSegmentTexture() {
     ctx.fillStyle = '#0b101d';
     ctx.fillRect(0, 0, 512, 512);
 
-    // Légère texture granuleuse de route
+    // Texture granuleuse
     ctx.fillStyle = '#111829';
     for (let i = 0; i < 600; i++) {
         ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 6);
     }
 
-    // Trottoirs latéraux gris bleuté
+    // Trottoirs latéraux
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, 48, 512);
     ctx.fillRect(464, 0, 48, 512);
 
-    // Bordures lumineuses cyan des trottoirs
+    // Bordures lumineuses cyan
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(46, 0, 4, 512);
     ctx.fillRect(462, 0, 4, 512);
@@ -477,8 +563,8 @@ function createRoadSegmentTexture() {
     // Lignes blanches discontinues séparant les 2 voies dans chaque sens
     ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
     for (let y = 16; y < 512; y += 64) {
-        ctx.fillRect(150, y, 4, 34); // Séparation voies sens opposé (gauche)
-        ctx.fillRect(358, y, 4, 34); // Séparation voies sens montant (droite)
+        ctx.fillRect(150, y, 4, 34);
+        ctx.fillRect(358, y, 4, 34);
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -508,30 +594,32 @@ function createHeroMesh() {
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const spiderLogoMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
 
-    // Pivot central du corps pour les rotations dynamiques
     const bodyPivot = new THREE.Group();
     heroGroup.add(bodyPivot);
 
-    // Torse (Rouge avec flancs bleus)
-    const torsoGeo = new THREE.CylinderGeometry(0.46, 0.34, 1.15, 12);
-    const torso = new THREE.Mesh(torsoGeo, redMat);
+    // Torse rouge
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.34, 1.15, 12), redMat);
     torso.position.y = 0.2;
     bodyPivot.add(torso);
 
-    // Emblème araignée dans le dos (bien visible en vue de dos !)
+    // Flancs bleus du costume
+    const sideBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.36, 12), blueMat);
+    sideBelt.position.y = -0.22;
+    bodyPivot.add(sideBelt);
+
+    // Emblème araignée dans le dos
     const backSpider = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), spiderLogoMat);
     backSpider.scale.set(0.8, 1.3, 0.25);
     backSpider.position.set(0, 0.28, 0.39);
     bodyPivot.add(backSpider);
 
     // Tête / Masque rouge
-    const headGeo = new THREE.SphereGeometry(0.32, 16, 16);
-    const head = new THREE.Mesh(headGeo, redMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), redMat);
     head.scale.set(0.92, 1.08, 0.96);
     head.position.set(0, 1.02, 0.02);
     bodyPivot.add(head);
 
-    // Bords des yeux blancs visibles de profil/3/4
+    // Yeux blancs visibles de profil / 3/4
     const eyeGeo = new THREE.SphereGeometry(0.11, 8, 8);
     const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
     leftEye.scale.set(0.5, 0.9, 1.1);
@@ -543,7 +631,7 @@ function createHeroMesh() {
     rightEye.position.set(0.22, 1.04, -0.2);
     bodyPivot.add(rightEye);
 
-    // Bras droit (bras lanceur de toile)
+    // Bras droit
     const rightArmPivot = new THREE.Group();
     rightArmPivot.position.set(0.52, 0.65, 0);
     const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.95, 8), redMat);
@@ -579,7 +667,7 @@ function createHeroMesh() {
     rightLegPivot.add(rightThigh, rightBoot);
     bodyPivot.add(rightLegPivot);
 
-    // Halo lumineux subtil autour du héros pour qu'il ressorte parfaitement la nuit
+    // Halo lumineux subtil autour du héros pour une visibilité optimale la nuit
     const heroRimLight = new THREE.PointLight(0xef4444, 1.2, 12);
     heroRimLight.position.set(0, 0.5, 1.5);
     heroGroup.add(heroRimLight);
@@ -599,11 +687,10 @@ hero.root.position.copy(state.pos);
 scene.add(hero.root);
 
 // ==========================================
-// 6. FIL DE TOILE D'ARAIGNÉE 3D
+// 6. FIL DE TOILE D'ARAIGNÉE 3D & PARTICULES
 // ==========================================
 const webMaterial = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 const webGeometry = new THREE.CylinderGeometry(0.055, 0.055, 1, 6);
-// Décaler l'origine du cylindre à sa base pour faciliter l'étirement entre main et ancrage
 webGeometry.translate(0, 0.5, 0);
 webGeometry.rotateX(Math.PI / 2);
 
@@ -611,17 +698,61 @@ const webMesh = new THREE.Mesh(webGeometry, webMaterial);
 webMesh.visible = false;
 scene.add(webMesh);
 
+// Système de particules dorées lors de la collecte des pièces
+const activeParticles = [];
+const particleGeo = new THREE.OctahedronGeometry(0.26, 0);
+const particleMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+function spawnCoinParticles(originPos) {
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(particleGeo, particleMat);
+        mesh.position.copy(originPos);
+
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const speed = 6 + Math.random() * 10;
+        const vel = new THREE.Vector3(
+            Math.cos(angle) * speed,
+            3 + Math.random() * 9,
+            Math.sin(angle) * speed
+        );
+
+        scene.add(mesh);
+        activeParticles.push({
+            mesh,
+            vel,
+            life: 0.55
+        });
+    }
+}
+
+function updateParticles(dt) {
+    for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const p = activeParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+            scene.remove(p.mesh);
+            activeParticles.splice(i, 1);
+            continue;
+        }
+        p.vel.y -= 18 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += 8 * dt;
+        p.mesh.rotation.y += 8 * dt;
+        const scale = Math.max(0.01, p.life / 0.55);
+        p.mesh.scale.setScalar(scale);
+    }
+}
+
 // ==========================================
-// 7. CIEL ÉTOILÉ, LUNE ET AVENUE DE NEW YORK
+// 7. CIEL ÉTOILÉ, LUNE ET SOL URBAIN
 // ==========================================
-// Lune brillante dans le ciel nocturne
 const moonMesh = new THREE.Mesh(
     new THREE.SphereGeometry(24, 24, 24),
     new THREE.MeshBasicMaterial({ color: 0xe0f2fe, fog: false })
 );
 scene.add(moonMesh);
 
-// Champ d'étoiles
 const starsGeo = new THREE.BufferGeometry();
 const starCount = 900;
 const starPositions = new Float32Array(starCount * 3);
@@ -635,7 +766,6 @@ const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, fog: fal
 const starField = new THREE.Points(starsGeo, starsMat);
 scene.add(starField);
 
-// Plan de fond urbain sombre très large sous la ville
 const cityBaseFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(2400, 2400),
     new THREE.MeshBasicMaterial({ color: 0x040711 })
@@ -669,11 +799,19 @@ const roadMat = new THREE.MeshStandardMaterial({
 
 const poleMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
 const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+const buildingMaterials = buildingTextures.map(tex => new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.45,
+    metalness: 0.2
+}));
+
+const neonMaterials = neonTextures.map(tex => new THREE.MeshBasicMaterial({ map: tex }));
 
 function spawnChunk(zPos) {
     const chunkGroup = new THREE.Group();
 
-    // Calculer la géométrie exacte de ce tronçon curviligne entre zPos et zPos - chunkLength
     const zStart = zPos;
     const zEnd = zPos - CONFIG.chunkLength;
     const zMid = (zStart + zEnd) * 0.5;
@@ -685,9 +823,9 @@ function spawnChunk(zPos) {
 
     const dx = xEnd - xStart;
     const dz = zEnd - zStart;
-    const segLen = Math.hypot(dx, dz) + 1.8; // Légère superposition pour éviter toute fissure dans les virages
+    const segLen = Math.hypot(dx, dz) + 1.8;
 
-    // 1. Segment de chaussée + trottoirs orienté selon la tangente du virage
+    // 1. Segment de chaussée orienté selon la tangente du virage
     const roadSeg = new THREE.Mesh(
         new THREE.PlaneGeometry(CONFIG.avenueWidth + 8, segLen),
         roadMat
@@ -697,9 +835,8 @@ function spawnChunk(zPos) {
     roadSeg.position.set(xMid, 0.05, zMid);
     chunkGroup.add(roadSeg);
 
-    // 2. Lampadaires urbains et gratte-ciel bordant la courbe à gauche et à droite
+    // 2. Lampadaires et gratte-ciel bordant la courbe à gauche et à droite
     [-1, 1].forEach((side) => {
-        // Lampadaire sur le trottoir
         const lampOffset = side * (CONFIG.roadWidth * 0.5 + 1.5);
         const lampX = xMid + Math.cos(yawMid) * lampOffset;
         const lampZ = zMid - Math.sin(yawMid) * lampOffset;
@@ -712,18 +849,12 @@ function spawnChunk(zPos) {
         bulb.position.set(lampX - side * 1.1 * Math.cos(yawMid), 8.9, lampZ + side * 1.1 * Math.sin(yawMid));
         chunkGroup.add(bulb);
 
-        // Rangée principale de gratte-ciel orientés parallèlement au virage
+        // Rangée principale de gratte-ciel
         const width = 22 + Math.random() * 12;
         const depth = CONFIG.chunkLength + 4;
         const height = 85 + Math.random() * 95;
 
-        const tex = buildingTextures[Math.floor(Math.random() * buildingTextures.length)];
-        const bMat = new THREE.MeshStandardMaterial({
-            map: tex,
-            roughness: 0.45,
-            metalness: 0.2
-        });
-
+        const bMat = buildingMaterials[Math.floor(Math.random() * buildingMaterials.length)];
         const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), bMat);
         const latDist = side * (CONFIG.avenueWidth / 2 + width / 2 + 2.5);
         const bX = xMid + Math.cos(yawMid) * latDist;
@@ -733,30 +864,21 @@ function spawnChunk(zPos) {
         building.rotation.y = yawMid;
         chunkGroup.add(building);
 
-        // Antenne lumineuse rouge au sommet de certains gratte-ciel
+        // Antenne lumineuse rouge au sommet
         if (Math.random() > 0.5) {
-            const spire = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.15, 0.4, 16, 6),
-                poleMat
-            );
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.4, 16, 6), poleMat);
             spire.position.set(bX, height + 8, bZ);
             chunkGroup.add(spire);
 
-            const beacon = new THREE.Mesh(
-                new THREE.SphereGeometry(0.55, 8, 8),
-                new THREE.MeshBasicMaterial({ color: 0xef4444 })
-            );
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), beaconMat);
             beacon.position.set(bX, height + 16, bZ);
             chunkGroup.add(beacon);
         }
 
-        // Panneau publicitaire néon lumineux sur la façade côté avenue
+        // Enseigne publicitaire néon
         if (Math.random() > 0.55) {
-            const signTex = neonTextures[Math.floor(Math.random() * neonTextures.length)];
-            const signMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(11, 5.5),
-                new THREE.MeshBasicMaterial({ map: signTex })
-            );
+            const signMat = neonMaterials[Math.floor(Math.random() * neonMaterials.length)];
+            const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.5), signMat);
             const faceOffset = latDist - side * (width / 2 + 0.35);
             signMesh.position.set(
                 xMid + Math.cos(yawMid) * faceOffset,
@@ -767,12 +889,9 @@ function spawnChunk(zPos) {
             chunkGroup.add(signMesh);
         }
 
-        // Deuxième rangée de buildings en profondeur pour un skyline dense
+        // Deuxième rangée de buildings en arrière-plan
         const bgHeight = 115 + Math.random() * 105;
-        const bgBuilding = new THREE.Mesh(
-            new THREE.BoxGeometry(34, bgHeight, depth + 8),
-            bMat
-        );
+        const bgBuilding = new THREE.Mesh(new THREE.BoxGeometry(34, bgHeight, depth + 8), bMat);
         const bgLatDist = side * (CONFIG.avenueWidth / 2 + width + 26);
         bgBuilding.position.set(
             xMid + Math.cos(yawMid) * bgLatDist,
@@ -783,7 +902,7 @@ function spawnChunk(zPos) {
         chunkGroup.add(bgBuilding);
     });
 
-    // 3. Générer un arc de pièces d'or suivant la courbe de l'avenue (1 chunk sur 2)
+    // 3. Arcs de pièces d'or suivant la courbe de l'avenue
     if (Math.abs(Math.round(zPos / CONFIG.chunkLength)) % 2 === 0) {
         const arcLocalX = (Math.random() - 0.5) * 22;
         const arcBaseY = 26 + Math.random() * 30;
@@ -821,7 +940,7 @@ function spawnChunk(zPos) {
 const trafficCars = [];
 
 const carBodyColors = [
-    0xfacc15, // Taxi jaune NYC (majoritaire)
+    0xfacc15, // Taxi jaune NYC
     0xfacc15,
     0xf59e0b, // Taxi doré
     0xe2e8f0, // Berline blanche
@@ -842,8 +961,9 @@ const headlightBeamMat = new THREE.MeshBasicMaterial({
 const headBulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const tailBulbMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
 const cabinGlassMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.2, metalness: 0.8 });
+const taxiSignMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
-function createCarMesh(colorHex) {
+function createCarMesh(colorHex, isSuv = false) {
     const carGroup = new THREE.Group();
 
     const bodyMat = new THREE.MeshStandardMaterial({
@@ -852,23 +972,23 @@ function createCarMesh(colorHex) {
         metalness: 0.4
     });
 
+    const bodyHeight = isSuv ? 1.05 : 0.85;
+    const cabinLength = isSuv ? 3.1 : 2.3;
+
     // Châssis principal (orienté vers -Z par défaut)
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.4), bodyMat);
-    chassis.position.y = 0.65;
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, bodyHeight, 4.4), bodyMat);
+    chassis.position.y = bodyHeight * 0.5 + 0.22;
     carGroup.add(chassis);
 
     // Habitacle vitré
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.68, 2.3), cabinGlassMat);
-    cabin.position.set(0, 1.35, 0.1);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.68, cabinLength), cabinGlassMat);
+    cabin.position.set(0, bodyHeight + 0.52, isSuv ? 0.3 : 0.1);
     carGroup.add(cabin);
 
     // Enseigne lumineuse "TAXI" sur le toit si jaune
-    if (colorHex === 0xfacc15 || colorHex === 0xf59e0b) {
-        const taxiSign = new THREE.Mesh(
-            new THREE.BoxGeometry(0.75, 0.25, 0.35),
-            new THREE.MeshBasicMaterial({ color: 0xfef08a })
-        );
-        taxiSign.position.set(0, 1.8, 0.1);
+    if (!isSuv && (colorHex === 0xfacc15 || colorHex === 0xf59e0b)) {
+        const taxiSign = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 0.35), taxiSignMat);
+        taxiSign.position.set(0, bodyHeight + 0.96, 0.1);
         carGroup.add(taxiSign);
     }
 
@@ -902,16 +1022,17 @@ function initTraffic() {
     // Voies de droite (laneOffset > 0) : avancent vers -Z (même sens que le héros, dir = -1)
     // Voies de gauche (laneOffset < 0) : avancent vers +Z (sens inverse venant de face, dir = +1)
     const lanes = [
-        { offset: -10.5, dir: 1, baseSpeed: 22 },  // Sens inverse voie rapide
-        { offset: -4.8,  dir: 1, baseSpeed: 17 },  // Sens inverse voie lente
-        { offset: 4.8,   dir: -1, baseSpeed: 19 }, // Même sens voie gauche
-        { offset: 10.5,  dir: -1, baseSpeed: 25 }  // Même sens voie droite
+        { offset: -10.5, dir: 1, baseSpeed: 22 },
+        { offset: -4.8,  dir: 1, baseSpeed: 17 },
+        { offset: 4.8,   dir: -1, baseSpeed: 19 },
+        { offset: 10.5,  dir: -1, baseSpeed: 25 }
     ];
 
     for (let i = 0; i < CONFIG.trafficCount; i++) {
         const lane = lanes[i % lanes.length];
         const color = carBodyColors[Math.floor(Math.random() * carBodyColors.length)];
-        const mesh = createCarMesh(color);
+        const isSuv = Math.random() > 0.7;
+        const mesh = createCarMesh(color, isSuv);
 
         const startZ = state.pos.z + 60 - (i * (520 / CONFIG.trafficCount)) + (Math.random() - 0.5) * 14;
         scene.add(mesh);
@@ -919,7 +1040,7 @@ function initTraffic() {
         trafficCars.push({
             mesh,
             laneOffset: lane.offset,
-            dir: lane.dir, // -1 = va vers -Z (avant), +1 = va vers +Z (sens inverse)
+            dir: lane.dir,
             speed: lane.baseSpeed + Math.random() * 8,
             z: startZ
         });
@@ -930,17 +1051,15 @@ function updateTraffic(dt) {
     for (let i = 0; i < trafficCars.length; i++) {
         const car = trafficCars[i];
 
-        // Avancer le long de Z selon le sens de circulation
         car.z += car.dir * car.speed * dt;
 
-        // Recycler la voiture si elle sort de la zone visible autour du joueur
+        // Recyclage infini autour du héros
         if (car.z > state.pos.z + 85) {
             car.z = state.pos.z - 460 - Math.random() * 40;
         } else if (car.z < state.pos.z - 490) {
             car.z = state.pos.z + 65 + Math.random() * 25;
         }
 
-        // Calculer la position exacte sur la route courbe + orientation dans le virage
         const roadCenterX = getRoadCenterX(car.z);
         const yaw = getRoadYaw(car.z);
 
@@ -950,17 +1069,17 @@ function updateTraffic(dt) {
             car.z - Math.sin(yaw) * car.laneOffset
         );
 
-        // Orienter la voiture dans son sens de marche et épouser la tangente du virage
         car.mesh.rotation.y = yaw + (car.dir === 1 ? Math.PI : 0);
     }
 }
 
 function initCity() {
-    // Nettoyer d'éventuels anciens chunks
     chunks.forEach(c => scene.remove(c.group));
     chunks.length = 0;
     activeCoins.forEach(c => scene.remove(c.mesh));
     activeCoins.length = 0;
+    activeParticles.forEach(p => scene.remove(p.mesh));
+    activeParticles.length = 0;
 
     nextChunkZ = 64;
     for (let i = 0; i < CONFIG.visibleChunks; i++) {
@@ -980,18 +1099,16 @@ function attachWeb() {
     state.isSwinging = true;
     state.flipAngle = 0;
 
-    // Choisir le côté d'ancrage : selon direction du joueur ou alternance naturelle
     if (state.input.left || state.input.touchSteer < -0.25) {
         state.swingSide = -1;
     } else if (state.input.right || state.input.touchSteer > 0.25) {
         state.swingSide = 1;
     } else {
-        // Si le joueur est décalé d'un côté de l'avenue, tirer vers le côté opposé ou alterner
         state.swingSide = state.localOffsetX > 4 ? -1 : (state.localOffsetX < -4 ? 1 : -state.lastSwingSide);
     }
     state.lastSwingSide = state.swingSide;
 
-    // Point d'ancrage en haut d'un building devant le joueur en suivant la courbe de l'avenue !
+    // Ancrage en haut d'un gratte-ciel devant le joueur le long de la courbe
     const anchorZ = state.pos.z - (26 + Math.min(Math.abs(state.vel.z) * 0.35, 16));
     const roadCenterAtAnchor = getRoadCenterX(anchorZ);
     const anchorX = roadCenterAtAnchor + state.swingSide * (CONFIG.avenueWidth * 0.55);
@@ -1000,7 +1117,6 @@ function attachWeb() {
     state.anchorPoint.set(anchorX, anchorY, anchorZ);
     state.ropeLength = Math.max(18, state.pos.distanceTo(state.anchorPoint) * 0.94);
 
-    // Impulsion initiale vers l'avant pour un balancement dynamique
     if (state.vel.z > -CONFIG.baseForwardSpeed) {
         state.vel.z = -CONFIG.baseForwardSpeed;
     }
@@ -1017,7 +1133,6 @@ function releaseWeb(isJumpBoost = true) {
     webMesh.visible = false;
 
     if (isJumpBoost) {
-        // Bonus d'envol lors du relâchement de la toile
         state.vel.y = Math.max(state.vel.y + 11, 14);
         state.vel.z = Math.max(state.vel.z * 1.08, -CONFIG.maxForwardSpeed);
         sound.playReleaseJump();
@@ -1064,7 +1179,6 @@ function spawnCoinPopup(amount) {
     popup.className = 'coin-popup text-lg sm:text-2xl';
     popup.textContent = `+${amount} $`;
 
-    // Projeter la position 3D du personnage sur l'écran 2D
     const screenPos = state.pos.clone();
     screenPos.y += 2.2;
     screenPos.project(camera);
@@ -1085,10 +1199,8 @@ function spawnCoinPopup(amount) {
 const clock = new THREE.Clock();
 
 function updatePhysics(dt) {
-    // Limiter dt pour éviter les sauts en cas de changement d'onglet
     dt = Math.min(dt, 0.05);
 
-    // Gestion du combo temporel
     if (state.combo > 1) {
         state.comboTimer -= dt;
         if (state.comboTimer <= 0) {
@@ -1096,14 +1208,12 @@ function updatePhysics(dt) {
         }
     }
 
-    // Déclenchement / relâchement selon l'entrée utilisateur
     if (state.input.holdWeb && !state.isSwinging) {
         attachWeb();
     } else if (!state.input.holdWeb && state.isSwinging) {
         releaseWeb(true);
     }
 
-    // Contrôle latéral dans le repère de l'avenue (Clavier + Tactile)
     let steerInput = 0;
     if (state.input.left) steerInput -= 1;
     if (state.input.right) steerInput += 1;
@@ -1111,12 +1221,10 @@ function updatePhysics(dt) {
         steerInput = state.input.touchSteer;
     }
 
-    // Déplacement latéral relatif au centre de l'avenue courbe
     state.lateralVel += steerInput * CONFIG.steerForce * dt;
     state.lateralVel *= 0.93;
     state.localOffsetX += state.lateralVel * dt;
 
-    // Gravité & avancement longitudinal
     state.vel.y += CONFIG.gravity * dt;
     if (state.vel.z > -CONFIG.baseForwardSpeed) {
         state.vel.z -= 28 * dt;
@@ -1125,26 +1233,21 @@ function updatePhysics(dt) {
     state.pos.y += state.vel.y * dt;
     state.pos.z += state.vel.z * dt;
 
-    // Calculer la position X mondiale en additionnant le centre courbe de l'avenue et le décalage joueur
     const currentRoadX = getRoadCenterX(state.pos.z);
     state.pos.x = currentRoadX + state.localOffsetX;
 
-    // Contrainte de pendule si accroché à une toile
+    // Contrainte de pendule lors du balancement
     if (state.isSwinging) {
         const toHero = new THREE.Vector3().subVectors(state.pos, state.anchorPoint);
         const currentDist = toHero.length();
 
         if (currentDist > state.ropeLength) {
             const normal = toHero.clone().normalize();
-            // Replacer sur la sphère du pendule
             state.pos.copy(state.anchorPoint).addScaledVector(normal, state.ropeLength);
-            // Synchroniser le décalage local avec la nouvelle position corrigée
             state.localOffsetX = state.pos.x - getRoadCenterX(state.pos.z);
 
-            // Attraction douce vers le côté de la toile pendant le balancement
             state.lateralVel += state.swingSide * 14 * dt;
 
-            // Supprimer la composante radiale sortante de la vitesse et convertir en élan tangentiel
             const radialSpeed = state.vel.dot(normal);
             if (radialSpeed > 0) {
                 state.vel.addScaledVector(normal, -radialSpeed);
@@ -1152,14 +1255,13 @@ function updatePhysics(dt) {
             }
         }
 
-        // Si le héros a dépassé le point d'ancrage en Z, relâcher automatiquement pour enchaîner
         if (state.pos.z < state.anchorPoint.z - 12 && state.vel.y > 4) {
             state.input.holdWeb = false;
             releaseWeb(true);
         }
     }
 
-    // Limites latérales de l'avenue courbe (rebond doux contre les façades vitrées)
+    // Rebond doux contre les façades vitrées
     const maxLat = CONFIG.avenueWidth * 0.44;
     if (state.localOffsetX < -maxLat) {
         state.localOffsetX = -maxLat;
@@ -1171,13 +1273,13 @@ function updatePhysics(dt) {
         state.pos.x = getRoadCenterX(state.pos.z) + state.localOffsetX;
     }
 
-    // Plafond
+    // Plafond de vol
     if (state.pos.y > CONFIG.maxAltitude) {
         state.pos.y = CONFIG.maxAltitude;
         state.vel.y = Math.min(state.vel.y, 0);
     }
 
-    // Toile d'urgence automatique si le personnage descend trop près de la circulation
+    // Toile d'urgence automatique près de la circulation
     if (state.pos.y < CONFIG.minAltitude) {
         state.pos.y = CONFIG.minAltitude;
         state.vel.y = 24;
@@ -1190,12 +1292,11 @@ function updatePhysics(dt) {
         rescueBanner._timer = setTimeout(() => rescueBanner.classList.add('hidden'), 1400);
     }
 
-    // Plafonner vitesse max
     if (state.vel.z < -CONFIG.maxForwardSpeed) {
         state.vel.z = -CONFIG.maxForwardSpeed;
     }
 
-    // Mise à jour du fil de toile 3D
+    // Mise à jour du fil de toile blanc
     if (state.isSwinging) {
         const handPos = state.pos.clone().add(new THREE.Vector3(state.swingSide * 0.45, 0.9, -0.2));
         webMesh.position.copy(handPos);
@@ -1204,16 +1305,11 @@ function updatePhysics(dt) {
         webMesh.scale.set(1, 1, dist);
     }
 
-    // Animation du personnage (vue de dos dynamique épousant la courbe)
     animateHero(dt, steerInput);
-
-    // Mise à jour infinie de la ville courbe, du trafic bidirectionnel et des pièces
     updateWorldAndCoins(dt);
     updateTraffic(dt);
-
-    // Caméra troisième personne centrée sur le héros (vue de dos suivant les virages)
+    updateParticles(dt);
     updateCamera(dt);
-
     updateHUD();
 }
 
@@ -1221,45 +1317,43 @@ function animateHero(dt, steerInput) {
     hero.root.position.copy(state.pos);
 
     const roadYaw = getRoadYaw(state.pos.z);
-    // Orienter le héros dans l'axe du virage + légère rotation lors des virages joueur
     hero.root.rotation.y = THREE.MathUtils.lerp(
         hero.root.rotation.y,
         roadYaw - steerInput * 0.22,
         10 * dt
     );
 
-    // Inclinaison latérale (roulis) dans les courbes
     const targetBank = -steerInput * 0.38 - (state.lateralVel * 0.012) + roadYaw * 0.35;
     hero.root.rotation.z = THREE.MathUtils.lerp(hero.root.rotation.z, targetBank, 10 * dt);
 
     if (state.isSwinging) {
-        // Posture de balancement : corps penché en avant, bras tendu vers la toile
         state.flipAngle = 0;
         hero.body.rotation.x = THREE.MathUtils.lerp(hero.body.rotation.x, -0.45 + state.vel.y * 0.015, 10 * dt);
 
-        // Lever le bras du côté de l'ancrage
         if (state.swingSide >= 0) {
             hero.rightArm.rotation.x = -2.6;
             hero.rightArm.rotation.z = -0.35;
             hero.leftArm.rotation.x = 0.5;
+            hero.leftArm.rotation.z = 0;
         } else {
             hero.leftArm.rotation.x = -2.6;
             hero.leftArm.rotation.z = 0.35;
             hero.rightArm.rotation.x = 0.5;
+            hero.rightArm.rotation.z = 0;
         }
 
-        // Genoux légèrement fléchis
         hero.leftLeg.rotation.x = -0.45;
         hero.rightLeg.rotation.x = -0.25;
     } else {
-        // En plein vol : salto stylisé si vitesse verticale ascendante, sinon posture de chute libre / planeur
         if (state.vel.y > 4) {
             state.flipAngle -= 9.5 * dt;
             hero.body.rotation.x = state.flipAngle;
             hero.leftLeg.rotation.x = -0.9;
             hero.rightLeg.rotation.x = -0.9;
             hero.rightArm.rotation.x = -0.8;
+            hero.rightArm.rotation.z = 0;
             hero.leftArm.rotation.x = -0.8;
+            hero.leftArm.rotation.z = 0;
         } else {
             hero.body.rotation.x = THREE.MathUtils.lerp(hero.body.rotation.x, -0.75, 6 * dt);
             hero.rightArm.rotation.x = -0.4;
@@ -1273,50 +1367,44 @@ function animateHero(dt, steerInput) {
 }
 
 function updateWorldAndCoins(dt) {
-    // Déplacer le plan de fond, la lune et les étoiles avec le joueur pour un monde infini
     const currentRoadX = getRoadCenterX(state.pos.z);
     cityBaseFloor.position.set(currentRoadX, -0.15, state.pos.z);
     moonMesh.position.set(currentRoadX + 55, 145, state.pos.z - 430);
     starField.position.set(currentRoadX, 0, state.pos.z);
 
-    // Générer de nouveaux tronçons de buildings et de route devant
     while (nextChunkZ > state.pos.z - CONFIG.visibleChunks * CONFIG.chunkLength) {
         spawnChunk(nextChunkZ);
         nextChunkZ -= CONFIG.chunkLength;
     }
 
-    // Supprimer les anciens tronçons derrière la caméra
     while (chunks.length > 0 && chunks[0].z > state.pos.z + 95) {
         const old = chunks.shift();
         scene.remove(old.group);
     }
 
-    // Animation et collecte des pièces d'or
     const collectRadius = 3.6;
     for (let i = activeCoins.length - 1; i >= 0; i--) {
         const c = activeCoins[i];
         if (c.collected) continue;
 
-        // Rotation brillante
         c.mesh.rotation.y += 3.2 * dt;
         c.mesh.position.y += Math.sin(performance.now() * 0.004 + c.phase) * 0.015;
 
-        // Test de collision avec le héros
         if (c.mesh.position.distanceTo(state.pos) < collectRadius) {
             c.collected = true;
+            const coinPos = c.mesh.position.clone();
             scene.remove(c.mesh);
             activeCoins.splice(i, 1);
 
-            // Gain d'argent virtuel avec multiplicateur combo
             const gain = 10 * state.combo;
             state.money += gain;
             state.combo = Math.min(state.combo + 1, 10);
             state.comboTimer = 4.2;
 
             sound.playCoin(state.combo);
+            spawnCoinParticles(coinPos);
             spawnCoinPopup(gain);
         } else if (c.mesh.position.z > state.pos.z + 30) {
-            // Nettoyage des pièces manquées derrière le joueur
             scene.remove(c.mesh);
             activeCoins.splice(i, 1);
         }
@@ -1324,8 +1412,6 @@ function updateWorldAndCoins(dt) {
 }
 
 function updateCamera(dt) {
-    // Caméra troisième personne vue de dos : le héros reste toujours au centre de l'écran,
-    // tout en épousant la courbe de l'avenue devant lui !
     const speedRatio = Math.min((Math.abs(state.vel.z) - CONFIG.baseForwardSpeed) / 35, 1);
     const camDistance = 8.8 + Math.max(0, speedRatio) * 2.4;
     const camHeightOffset = 1.65;
@@ -1334,7 +1420,6 @@ function updateCamera(dt) {
     const roadXAtCam = getRoadCenterX(camZ);
     const targetCamX = roadXAtCam + state.localOffsetX * 0.88;
 
-    // Position cible derrière le héros dans l'axe de la courbe
     const targetCamPos = new THREE.Vector3(
         targetCamX,
         state.pos.y + camHeightOffset,
@@ -1343,8 +1428,6 @@ function updateCamera(dt) {
 
     camera.position.lerp(targetCamPos, 14 * dt);
 
-    // Regarder vers un point situé devant le héros sur la courbe pour anticiper le virage
-    // tout en maintenant le personnage centré horizontalement à l'écran
     const lookZ = state.pos.z - 10;
     const lookRoadX = getRoadCenterX(lookZ);
     const lookTarget = new THREE.Vector3(
@@ -1354,7 +1437,6 @@ function updateCamera(dt) {
     );
     camera.lookAt(lookTarget);
 
-    // FOV dynamique avec la vitesse
     const targetFov = 62 + Math.max(0, speedRatio) * 12;
     if (Math.abs(camera.fov - targetFov) > 0.1) {
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 5 * dt);
@@ -1370,7 +1452,6 @@ function animate() {
     if (state.isPlaying && !state.isPaused) {
         updatePhysics(dt);
     } else {
-        // Animation d'arrière-plan douce avec trafic actif sur le menu d'accueil
         const t = performance.now() * 0.001;
         updateTraffic(Math.min(dt, 0.05));
         hero.root.position.set(0, 42 + Math.sin(t * 2) * 0.6, 0);
@@ -1382,16 +1463,17 @@ function animate() {
 }
 
 // ==========================================
-// 12. GESTION DES ENTRÉES (CLAVIER & TACTILE)
+// 12. GESTION DES ENTRÉES (CLAVIER AZERTY/QWERTY & TACTILE)
 // ==========================================
 window.addEventListener('keydown', (e) => {
     if (!state.isPlaying || state.isPaused) return;
+    sound.init();
 
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyZ') {
         e.preventDefault();
         state.input.holdWeb = true;
     }
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') {
         state.input.left = true;
     }
     if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -1400,10 +1482,10 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyZ') {
         state.input.holdWeb = false;
     }
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') {
         state.input.left = false;
     }
     if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -1411,7 +1493,6 @@ window.addEventListener('keyup', (e) => {
     }
 });
 
-// Contrôles tactiles smartphone et souris sur le canvas
 let touchStartX = 0;
 
 function handlePointerDown(clientX) {
@@ -1425,7 +1506,6 @@ function handlePointerDown(clientX) {
 function handlePointerMove(clientX) {
     if (!state.isPlaying || !state.input.holdWeb) return;
     const deltaX = clientX - touchStartX;
-    // Normaliser le glissement horizontal (-1 à +1)
     state.input.touchSteer = Math.max(-1, Math.min(1, deltaX / 75));
 }
 
@@ -1451,7 +1531,6 @@ canvasEl.addEventListener('touchmove', (e) => {
 canvasEl.addEventListener('touchend', handlePointerUp);
 canvasEl.addEventListener('touchcancel', handlePointerUp);
 
-// Support clic souris maintenu pour tester facilement sur ordinateur
 canvasEl.addEventListener('mousedown', (e) => handlePointerDown(e.clientX));
 window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
 window.addEventListener('mouseup', handlePointerUp);
@@ -1460,40 +1539,60 @@ window.addEventListener('mouseup', handlePointerUp);
 // 13. GESTION DES BOUTONS UI & REDIMENSIONNEMENT
 // ==========================================
 const startBtn = document.getElementById('start-btn');
+const restartBtn = document.getElementById('restart-btn');
 const menuOverlay = document.getElementById('menu-overlay');
 const hudEl = document.getElementById('hud');
 const controlsHint = document.getElementById('controls-hint');
 const soundToggleBtn = document.getElementById('sound-toggle');
 const pauseBtn = document.getElementById('pause-btn');
 
+function resetGame() {
+    state.isPlaying = true;
+    state.isPaused = false;
+    state.money = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.localOffsetX = 0;
+    state.lateralVel = 0;
+    state.isSwinging = false;
+    webMesh.visible = false;
+    state.pos.set(getRoadCenterX(0), 44, 0);
+    state.vel.set(0, 4, -36);
+    initCity();
+    updateHUD();
+}
+
 startBtn.addEventListener('click', () => {
     sound.init();
 
     if (!state.isPlaying) {
-        // Démarrage initial
-        state.isPlaying = true;
-        state.isPaused = false;
-        state.localOffsetX = 0;
-        state.lateralVel = 0;
-        state.pos.set(getRoadCenterX(0), 44, 0);
-        state.vel.set(0, 4, -36);
-        initCity();
+        resetGame();
     } else {
-        // Reprise après pause
         state.isPaused = false;
     }
 
     menuOverlay.classList.add('hidden');
     hudEl.classList.remove('hidden');
     controlsHint.classList.remove('hidden');
-    clock.getDelta(); // Réinitialiser delta
+    clock.getDelta();
+});
+
+restartBtn.addEventListener('click', () => {
+    sound.init();
+    resetGame();
+    menuOverlay.classList.add('hidden');
+    hudEl.classList.remove('hidden');
+    controlsHint.classList.remove('hidden');
+    clock.getDelta();
 });
 
 pauseBtn.addEventListener('click', () => {
     if (!state.isPlaying) return;
     state.isPaused = true;
     state.input.holdWeb = false;
+    releaseWeb(false);
     startBtn.textContent = 'Reprendre la balade';
+    restartBtn.classList.remove('hidden');
     menuOverlay.classList.remove('hidden');
 });
 
@@ -1510,7 +1609,6 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Lancement initial au chargement complet
 window.onload = function () {
     initCity();
     animate();
