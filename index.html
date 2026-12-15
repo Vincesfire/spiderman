@@ -43,12 +43,11 @@
       gap: 12px;
     }
     .stat-card {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       border: 2px solid rgba(34, 197, 94, 0.45);
-      backdrop-filter: blur(8px);
       border-radius: 16px;
       padding: 10px 18px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
     }
     .stat-label {
       font-size: 11px;
@@ -81,7 +80,7 @@
     }
     .hud-hint {
       align-self: center;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(15, 23, 42, 0.68);
       color: #f8fafc;
       padding: 8px 16px;
       border-radius: 999px;
@@ -90,7 +89,6 @@
       transition: opacity 0.5s ease;
     }
 
-    /* Écrans d'accueil et de Game Over */
     .overlay {
       position: fixed;
       inset: 0;
@@ -98,8 +96,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(15, 23, 42, 0.48);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.52);
       padding: 20px;
     }
     .overlay.hidden {
@@ -113,7 +110,7 @@
       border-radius: 24px;
       padding: 28px 24px;
       text-align: center;
-      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
     }
     .badge {
       display: inline-block;
@@ -177,12 +174,8 @@
       color: #fff;
       cursor: pointer;
       background: linear-gradient(135deg, #16a34a, #22c55e);
-      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.35);
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 28px rgba(22, 163, 74, 0.45);
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.32);
+      transition: transform 0.14s ease;
     }
     .btn-primary:active {
       transform: scale(0.98);
@@ -244,7 +237,7 @@
         </div>
         <div class="ctrl-box">
           <strong>Smartphone</strong>
-          <span><b>Appuyer (Tap)</b> : Sauter<br><b>Glisser ↔</b> : Se déplacer gauche / droite</span>
+          <span><b>Appuyer (Tap)</b> : Sauter<br><b>Glisser ↔</b> : Se déplacer en douceur</span>
         </div>
       </div>
       <button class="btn-primary" id="start-btn">Commencer la balade</button>
@@ -291,11 +284,9 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        const f0 = isDouble ? 360 : 240;
-        const f1 = isDouble ? 680 : 490;
-        osc.frequency.setValueAtTime(f0, now);
-        osc.frequency.exponentialRampToValueAtTime(f1, now + 0.16);
-        gain.gain.setValueAtTime(0.14, now);
+        osc.frequency.setValueAtTime(isDouble ? 360 : 240, now);
+        osc.frequency.exponentialRampToValueAtTime(isDouble ? 680 : 490, now + 0.16);
+        gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -311,7 +302,7 @@
         const freq = Math.min(1320, 620 + combo * 45);
         osc.frequency.setValueAtTime(freq, now);
         osc.frequency.setValueAtTime(freq * 1.25, now + 0.05);
-        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.setValueAtTime(0.13, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -326,7 +317,7 @@
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(260, now);
         osc.frequency.exponentialRampToValueAtTime(75, now + 0.42);
-        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -336,103 +327,121 @@
     };
 
     // =========================================================================
-    // 2. SCÈNE 3D, LUMIÈRE DU JOUR & CIEL CAMPAGNARD
+    // 2. MOTEUR 3D OPTIMISÉ (BASSE CONSOMMATION GPU/CPU)
     // =========================================================================
     const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false, // Désactivé pour diviser la charge GPU par 2 tout en restant net
+      powerPreference: 'low-power'
+    });
+    // Plafond à 1.5x pour éviter la surchauffe sur écrans Retina / smartphones 4K
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false; // Pas de shadowMap lourde : on utilise une ombre projetée légère au sol
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87cefa);
-    scene.fog = new THREE.Fog(0xbae6fd, 60, 220);
+    scene.fog = new THREE.Fog(0xbae6fd, 48, 155);
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 260);
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 165);
 
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3f6212, 0.9);
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3f6212, 0.95);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
     sunLight.position.set(35, 65, 25);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 160;
-    const d = 45;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
     scene.add(sunLight);
 
-    const clouds = [];
-    (function buildSkyDecor() {
-      const sunMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(9, 20, 20),
-        new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
-      );
-      sunMesh.position.set(55, 78, -160);
-      scene.add(sunMesh);
-
-      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-      for (let i = 0; i < 14; i++) {
-        const g = new THREE.Group();
-        const puffs = 3 + (i % 3);
-        for (let p = 0; p < puffs; p++) {
-          const m = new THREE.Mesh(new THREE.SphereGeometry(2.8 + (p % 2) * 1.1, 10, 10), cloudMat);
-          m.position.set((p - 1) * 3.1, (p % 2) * 0.7, (p % 3) * 0.8);
-          m.scale.set(1.3, 0.75, 1.0);
-          g.add(m);
-        }
-        g.position.set((Math.random() - 0.5) * 150, 32 + Math.random() * 16, -i * 22);
-        scene.add(g);
-        clouds.push(g);
-      }
-      window._sunMesh = sunMesh;
-    })();
-
     // =========================================================================
-    // 3. COURBURE VISUELLE À L'HORIZON (LE JOUEUR AVANCE TOUJOURS TOUT DROIT)
-    // =========================================================================
-    // Cette fonction calcule un léger décalage visuel progressif en fonction de la
-    // distance devant le joueur (distAhead). Au niveau du joueur (distAhead = 0),
-    // le décalage est strictement 0 : le déplacement est 100% droit et naturel.
-    function getHorizonCurveOffset(worldZ, playerZ) {
-      const distAhead = Math.max(0, playerZ - worldZ);
-      // Courbe douce qui apparaît au loin (> 12m) et s'aligne naturellement à l'approche
-      const bendFactor = Math.pow(Math.max(0, distAhead - 10) * 0.015, 2.0);
-      const wave = Math.sin(worldZ * 0.014) * 11.0;
-      return wave * Math.min(1.6, bendFactor);
-    }
-
-    // =========================================================================
-    // 4. TERRAIN, SENTIER, TROUS, DÉCORS & ANIMAUX DISCRETS DANS L'HERBE
+    // 3. GÉOMÉTRIES & MATÉRIAUX PARTAGÉS (ZÉRO DUPLICATION EN MÉMOIRE)
     // =========================================================================
     const PATH_WIDTH = 9.0;
     const TILE_LEN = 6.0;
-    const NUM_TILES = 42;
+    const NUM_TILES = 28; // Optimisé pour couvrir l'horizon du brouillard sans surcharger la scène
 
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x4d9e39 });
-    const grassAltMat = new THREE.MeshLambertMaterial({ color: 0x58ad42 });
-    const dirtMat = new THREE.MeshLambertMaterial({ color: 0xc28e5c });
-    const dirtEdgeMat = new THREE.MeshLambertMaterial({ color: 0x8c5e35 });
-    const holeWaterMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
-    const woodMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
-    const leafDarkMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
-    const leafLightMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
-    const hayMat = new THREE.MeshLambertMaterial({ color: 0xeab308 });
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-    const millBodyMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-    const millRoofMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+    const MATS = {
+      grass: new THREE.MeshLambertMaterial({ color: 0x4d9e39 }),
+      grassAlt: new THREE.MeshLambertMaterial({ color: 0x58ad42 }),
+      dirt: new THREE.MeshLambertMaterial({ color: 0xc28e5c }),
+      dirtEdge: new THREE.MeshLambertMaterial({ color: 0x8c5e35 }),
+      water: new THREE.MeshBasicMaterial({ color: 0x0284c7 }),
+      wood: new THREE.MeshLambertMaterial({ color: 0x78350f }),
+      leafDark: new THREE.MeshLambertMaterial({ color: 0x15803d }),
+      leafLight: new THREE.MeshLambertMaterial({ color: 0x22c55e }),
+      hay: new THREE.MeshLambertMaterial({ color: 0xeab308 }),
+      stone: new THREE.MeshLambertMaterial({ color: 0x94a3b8 }),
+      millBody: new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
+      millRoof: new THREE.MeshLambertMaterial({ color: 0xdc2626 }),
+      sheepWool: new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
+      animalDark: new THREE.MeshLambertMaterial({ color: 0x1e293b }),
+      cowWhite: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+      rabbitBrown: new THREE.MeshLambertMaterial({ color: 0xa16207 }),
+      cloud: new THREE.MeshBasicMaterial({ color: 0xffffff })
+    };
 
-    // Matériaux pour les animaux stylisés (moutons, vaches, lapins)
-    const sheepWoolMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-    const animalDarkMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-    const cowWhiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const rabbitBrownMat = new THREE.MeshLambertMaterial({ color: 0xa16207 });
+    const GEOS = {
+      meadowSide: new THREE.BoxGeometry(65, 2.0, TILE_LEN + 0.2),
+      dirt: new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.15),
+      dirtEdge: new THREE.BoxGeometry(0.45, 0.22, TILE_LEN + 0.15),
+      chasmWall: new THREE.BoxGeometry(PATH_WIDTH, 3.2, 0.4),
+      waterBottom: new THREE.PlaneGeometry(PATH_WIDTH, TILE_LEN),
+      fencePost: new THREE.BoxGeometry(0.18, 1.15, 0.18),
+      fenceRail: new THREE.BoxGeometry(0.1, 0.12, TILE_LEN + 0.1),
+      trunk: new THREE.CylinderGeometry(0.32, 0.48, 2.6, 6),
+      canopy1: new THREE.DodecahedronGeometry(1.75, 0),
+      canopy2: new THREE.DodecahedronGeometry(1.25, 0),
+      hay: new THREE.CylinderGeometry(0.95, 0.95, 1.4, 8),
+      rock: new THREE.DodecahedronGeometry(0.9, 0),
+      sheepBody: new THREE.BoxGeometry(0.85, 0.65, 1.15),
+      sheepHead: new THREE.BoxGeometry(0.42, 0.42, 0.45),
+      sheepLeg: new THREE.BoxGeometry(0.14, 0.38, 0.14),
+      cowBody: new THREE.BoxGeometry(1.05, 0.9, 1.65),
+      cowPatch: new THREE.BoxGeometry(1.08, 0.55, 0.75),
+      cowHead: new THREE.BoxGeometry(0.56, 0.55, 0.55),
+      cowLeg: new THREE.BoxGeometry(0.18, 0.45, 0.18),
+      rabbitBody: new THREE.BoxGeometry(0.36, 0.34, 0.52),
+      rabbitHead: new THREE.BoxGeometry(0.28, 0.28, 0.28),
+      rabbitEar: new THREE.BoxGeometry(0.06, 0.28, 0.08)
+    };
+    GEOS.waterBottom.rotateX(-Math.PI / 2);
+    GEOS.hay.rotateZ(Math.PI / 2);
 
+    // Soleil & Nuages légers
+    const clouds = [];
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(8, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+    );
+    sunMesh.position.set(48, 68, -135);
+    scene.add(sunMesh);
+
+    const cloudPuffGeo = new THREE.SphereGeometry(2.8, 7, 7);
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.Group();
+      for (let p = 0; p < 3; p++) {
+        const m = new THREE.Mesh(cloudPuffGeo, MATS.cloud);
+        m.position.set((p - 1) * 3.0, (p % 2) * 0.6, 0);
+        m.scale.set(1.3, 0.7, 0.9);
+        g.add(m);
+      }
+      g.position.set((Math.random() - 0.5) * 120, 30 + (i % 3) * 6, -i * 22);
+      scene.add(g);
+      clouds.push(g);
+    }
+
+    // =========================================================================
+    // 4. COURBURE VISUELLE À L'HORIZON (LE JOUEUR AVANCE TOUJOURS TOUT DROIT)
+    // =========================================================================
+    function getHorizonCurveOffset(worldZ, playerZ) {
+      const distAhead = Math.max(0, playerZ - worldZ);
+      const bendFactor = Math.pow(Math.max(0, distAhead - 10) * 0.015, 2.0);
+      return Math.sin(worldZ * 0.014) * 11.0 * Math.min(1.5, bendFactor);
+    }
+
+    // =========================================================================
+    // 5. TERRAIN, SENTIER, TROUS & ANIMAUX DISCRETS
+    // =========================================================================
     const tiles = [];
     const windmillBlades = [];
     const meadowAnimals = [];
@@ -456,38 +465,35 @@
 
     function createTree() {
       const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 2.6, 7), woodMat);
+      const trunk = new THREE.Mesh(GEOS.trunk, MATS.wood);
       trunk.position.y = 1.3;
-      trunk.castShadow = true;
       g.add(trunk);
 
-      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 1), leafDarkMat);
+      const c1 = new THREE.Mesh(GEOS.canopy1, MATS.leafDark);
       c1.position.y = 3.3;
-      c1.castShadow = true;
       g.add(c1);
 
-      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 1), leafLightMat);
+      const c2 = new THREE.Mesh(GEOS.canopy2, MATS.leafLight);
       c2.position.set(0.55, 4.3, 0.35);
-      c2.castShadow = true;
       g.add(c2);
       return g;
     }
 
     function createWindmill() {
       const g = new THREE.Group();
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 8.5, 10), millBodyMat);
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 8.5, 8), MATS.millBody);
       tower.position.y = 4.25;
-      tower.castShadow = true;
       g.add(tower);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.4, 10), millRoofMat);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.4, 8), MATS.millRoof);
       roof.position.y = 9.7;
       g.add(roof);
 
       const rotor = new THREE.Group();
       rotor.position.set(0, 7.6, 1.65);
+      const bladeGeo = new THREE.BoxGeometry(0.45, 4.2, 0.08);
       for (let i = 0; i < 4; i++) {
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.2, 0.08), woodMat);
+        const blade = new THREE.Mesh(bladeGeo, MATS.wood);
         blade.position.y = 2.0;
         const arm = new THREE.Group();
         arm.rotation.z = (i * Math.PI) / 2;
@@ -502,50 +508,48 @@
     function createMeadowAnimal(kind) {
       const g = new THREE.Group();
       if (kind === 'sheep') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 1.15), sheepWoolMat);
+        const body = new THREE.Mesh(GEOS.sheepBody, MATS.sheepWool);
         body.position.y = 0.65;
-        body.castShadow = true;
         g.add(body);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.45), animalDarkMat);
+        const head = new THREE.Mesh(GEOS.sheepHead, MATS.animalDark);
         head.position.set(0, 0.82, -0.65);
         g.add(head);
 
         [[-0.28, -0.38], [0.28, -0.38], [-0.28, 0.38], [0.28, 0.38]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.14), animalDarkMat);
+          const leg = new THREE.Mesh(GEOS.sheepLeg, MATS.animalDark);
           leg.position.set(lx, 0.19, lz);
           g.add(leg);
         });
       } else if (kind === 'cow') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.9, 1.65), cowWhiteMat);
+        const body = new THREE.Mesh(GEOS.cowBody, MATS.cowWhite);
         body.position.y = 0.85;
-        body.castShadow = true;
         g.add(body);
 
-        const patch = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.55, 0.75), animalDarkMat);
+        const patch = new THREE.Mesh(GEOS.cowPatch, MATS.animalDark);
         patch.position.set(0, 0.98, 0.1);
         g.add(patch);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.55, 0.55), cowWhiteMat);
+        const head = new THREE.Mesh(GEOS.cowHead, MATS.cowWhite);
         head.position.set(0, 1.05, -0.95);
         g.add(head);
 
         [[-0.36, -0.58], [0.36, -0.58], [-0.36, 0.58], [0.36, 0.58]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.18), animalDarkMat);
+          const leg = new THREE.Mesh(GEOS.cowLeg, MATS.animalDark);
           leg.position.set(lx, 0.22, lz);
           g.add(leg);
         });
       } else {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.52), rabbitBrownMat);
+        const body = new THREE.Mesh(GEOS.rabbitBody, MATS.rabbitBrown);
         body.position.y = 0.32;
         g.add(body);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), rabbitBrownMat);
+        const head = new THREE.Mesh(GEOS.rabbitHead, MATS.rabbitBrown);
         head.position.set(0, 0.48, -0.28);
         g.add(head);
 
         [-0.08, 0.08].forEach(ex => {
-          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.08), rabbitBrownMat);
+          const ear = new THREE.Mesh(GEOS.rabbitEar, MATS.rabbitBrown);
           ear.position.set(ex, 0.72, -0.24);
           g.add(ear);
         });
@@ -557,114 +561,103 @@
 
     function createTerrainTile(slotIndex) {
       const g = new THREE.Group();
+      const gMat = slotIndex % 2 === 0 ? MATS.grass : MATS.grassAlt;
 
-      const meadowSideWidth = 85;
-      const gMat = slotIndex % 2 === 0 ? grassMat : grassAltMat;
-
-      const leftMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.25), gMat);
-      leftMeadow.position.set(-(PATH_WIDTH / 2 + meadowSideWidth / 2), -1.0, 0);
-      leftMeadow.receiveShadow = true;
+      const leftMeadow = new THREE.Mesh(GEOS.meadowSide, gMat);
+      leftMeadow.position.set(-(PATH_WIDTH / 2 + 32.5), -1.0, 0);
       g.add(leftMeadow);
 
-      const rightMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.25), gMat);
-      rightMeadow.position.set(PATH_WIDTH / 2 + meadowSideWidth / 2, -1.0, 0);
-      rightMeadow.receiveShadow = true;
+      const rightMeadow = new THREE.Mesh(GEOS.meadowSide, gMat);
+      rightMeadow.position.set(PATH_WIDTH / 2 + 32.5, -1.0, 0);
       g.add(rightMeadow);
 
       const pathSolidGroup = new THREE.Group();
-      const dirtMesh = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.2), dirtMat);
+      const dirtMesh = new THREE.Mesh(GEOS.dirt, MATS.dirt);
       dirtMesh.position.y = -1.0;
-      dirtMesh.receiveShadow = true;
       pathSolidGroup.add(dirtMesh);
 
       [-1, 1].forEach(side => {
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, TILE_LEN + 0.2), dirtEdgeMat);
+        const edge = new THREE.Mesh(GEOS.dirtEdge, MATS.dirtEdge);
         edge.position.set(side * (PATH_WIDTH / 2 - 0.15), 0.05, 0);
         pathSolidGroup.add(edge);
       });
       g.add(pathSolidGroup);
 
       const holeGroup = new THREE.Group();
-      const chasmWallFront = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 3.5, 0.4), dirtEdgeMat);
-      chasmWallFront.position.set(0, -1.75, -TILE_LEN / 2 + 0.2);
+      const chasmWallFront = new THREE.Mesh(GEOS.chasmWall, MATS.dirtEdge);
+      chasmWallFront.position.set(0, -1.6, -TILE_LEN / 2 + 0.2);
       holeGroup.add(chasmWallFront);
 
-      const chasmWallBack = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 3.5, 0.4), dirtEdgeMat);
-      chasmWallBack.position.set(0, -1.75, TILE_LEN / 2 - 0.2);
+      const chasmWallBack = new THREE.Mesh(GEOS.chasmWall, MATS.dirtEdge);
+      chasmWallBack.position.set(0, -1.6, TILE_LEN / 2 - 0.2);
       holeGroup.add(chasmWallBack);
 
-      const waterBottom = new THREE.Mesh(new THREE.PlaneGeometry(PATH_WIDTH, TILE_LEN), holeWaterMat);
-      waterBottom.rotation.x = -Math.PI / 2;
-      waterBottom.position.y = -2.6;
+      const waterBottom = new THREE.Mesh(GEOS.waterBottom, MATS.water);
+      waterBottom.position.y = -2.4;
       holeGroup.add(waterBottom);
       holeGroup.visible = false;
       g.add(holeGroup);
 
       [-1, 1].forEach(side => {
         const fx = side * (PATH_WIDTH / 2 + 0.85);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), woodMat);
+        const post = new THREE.Mesh(GEOS.fencePost, MATS.wood);
         post.position.set(fx, 0.55, 0);
-        post.castShadow = true;
         g.add(post);
 
-        const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN + 0.1), woodMat);
+        const rail1 = new THREE.Mesh(GEOS.fenceRail, MATS.wood);
         rail1.position.set(fx, 0.85, 0);
         g.add(rail1);
 
-        const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN + 0.1), woodMat);
+        const rail2 = new THREE.Mesh(GEOS.fenceRail, MATS.wood);
         rail2.position.set(fx, 0.45, 0);
         g.add(rail2);
       });
 
       const side = slotIndex % 2 === 0 ? -1 : 1;
-      const distOut = PATH_WIDTH / 2 + 3.5 + Math.random() * 14;
       const roll = slotIndex % 7;
 
       if (roll === 0 || roll === 3) {
         const tree = createTree();
-        tree.scale.setScalar(0.85 + Math.random() * 0.45);
-        tree.position.set(side * (distOut + 4), 0, (Math.random() - 0.5) * 2);
+        tree.scale.setScalar(0.85 + (slotIndex % 4) * 0.12);
+        tree.position.set(side * (PATH_WIDTH / 2 + 6.5 + (slotIndex % 5) * 2.2), 0, 0);
         g.add(tree);
       } else if (roll === 1) {
         const animal = createMeadowAnimal('sheep');
-        animal.position.set(side * (PATH_WIDTH / 2 + 4.2 + Math.random() * 5), 0, 0);
+        animal.position.set(side * (PATH_WIDTH / 2 + 4.5 + (slotIndex % 3) * 1.5), 0, 0);
         animal.rotation.y = side * 0.6;
         g.add(animal);
       } else if (roll === 4) {
         const animal = createMeadowAnimal('cow');
-        animal.position.set(side * (PATH_WIDTH / 2 + 5.5 + Math.random() * 6), 0, 0);
+        animal.position.set(side * (PATH_WIDTH / 2 + 5.8 + (slotIndex % 3) * 1.8), 0, 0);
         animal.rotation.y = -side * 0.5;
         g.add(animal);
       } else if (roll === 6) {
         const animal = createMeadowAnimal('rabbit');
-        animal.position.set(side * (PATH_WIDTH / 2 + 2.8 + Math.random() * 3), 0, 0);
+        animal.position.set(side * (PATH_WIDTH / 2 + 3.0 + (slotIndex % 2) * 1.2), 0, 0);
         animal.rotation.y = side * 0.4;
         g.add(animal);
       } else if (roll === 2) {
-        const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.4, 12), hayMat);
-        hay.rotation.z = Math.PI / 2;
-        hay.position.set(side * (PATH_WIDTH / 2 + 4.5 + Math.random() * 8), 0.95, 0);
-        hay.castShadow = true;
+        const hay = new THREE.Mesh(GEOS.hay, MATS.hay);
+        hay.position.set(side * (PATH_WIDTH / 2 + 5.0 + (slotIndex % 4) * 1.6), 0.95, 0);
         g.add(hay);
       } else {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85 + Math.random() * 0.4, 0), stoneMat);
-        rock.position.set(side * (PATH_WIDTH / 2 + 3.0 + Math.random() * 7), 0.5, 0);
-        rock.castShadow = true;
+        const rock = new THREE.Mesh(GEOS.rock, MATS.stone);
+        rock.position.set(side * (PATH_WIDTH / 2 + 3.5 + (slotIndex % 4) * 1.5), 0.5, 0);
         g.add(rock);
       }
 
-      if (slotIndex === 18) {
+      if (slotIndex === 14) {
         const mill = createWindmill();
-        mill.position.set(-22, 0, 0);
+        mill.position.set(-20, 0, 0);
         g.add(mill);
-      } else if (slotIndex === 34) {
+      } else if (slotIndex === 25) {
         const mill = createWindmill();
-        mill.position.set(24, 0, 0);
+        mill.position.set(22, 0, 0);
         g.add(mill);
       }
 
       scene.add(g);
-      return { mesh: g, pathSolidGroup, holeGroup, rowIndex: 0 };
+      return { mesh: g, pathSolidGroup, holeGroup };
     }
 
     for (let i = 0; i < NUM_TILES; i++) {
@@ -673,13 +666,12 @@
 
     function updateTerrain(playerZ) {
       const currentRow = Math.floor(playerZ / TILE_LEN);
-      ensureHolesUpTo(currentRow - NUM_TILES - 5);
+      ensureHolesUpTo(currentRow - NUM_TILES - 4);
 
       for (let i = 0; i < NUM_TILES; i++) {
-        const row = currentRow + 4 - i;
+        const row = currentRow + 3 - i;
         const z = row * TILE_LEN;
         const tile = tiles[i];
-        tile.rowIndex = row;
 
         const isHole = holeTileIndices.has(row);
         tile.pathSolidGroup.visible = !isHole;
@@ -687,20 +679,17 @@
 
         const curveX = getHorizonCurveOffset(z, playerZ);
         const curveNextX = getHorizonCurveOffset(z - TILE_LEN, playerZ);
-        const visualYaw = Math.atan2(-(curveNextX - curveX), TILE_LEN);
-
         tile.mesh.position.set(curveX, 0, z);
-        tile.mesh.rotation.y = visualYaw;
+        tile.mesh.rotation.y = Math.atan2(-(curveNextX - curveX), TILE_LEN);
       }
     }
 
     function isGroundHoleAt(z) {
-      const row = Math.round(z / TILE_LEN);
-      return holeTileIndices.has(row);
+      return holeTileIndices.has(Math.round(z / TILE_LEN));
     }
 
     // =========================================================================
-    // 5. PERSONNAGE AVENTURIER EN 3D (VUE DE DOS ANIMÉE)
+    // 6. PERSONNAGE AVENTURIER EN 3D (VUE DE DOS ANIMÉE)
     // =========================================================================
     function createAdventurer() {
       const root = new THREE.Group();
@@ -714,33 +703,31 @@
 
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.44), tunicMat);
       torso.position.y = 1.28;
-      torso.castShadow = true;
       root.add(torso);
 
       const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.28), packMat);
       backpack.position.set(0, 1.32, 0.32);
-      backpack.castShadow = true;
       root.add(backpack);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), skinMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), skinMat);
       head.position.y = 2.02;
-      head.castShadow = true;
       root.add(head);
 
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
       hair.position.set(0, 2.05, 0.03);
       hair.rotation.x = -0.25;
       root.add(hair);
 
+      const armGeo = new THREE.BoxGeometry(0.22, 0.74, 0.22);
+      const handGeo = new THREE.SphereGeometry(0.11, 6, 6);
       function makeArm(side) {
         const pivot = new THREE.Group();
         pivot.position.set(side * 0.52, 1.66, 0);
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.74, 0.22), tunicMat);
+        const arm = new THREE.Mesh(armGeo, tunicMat);
         arm.position.y = -0.32;
-        arm.castShadow = true;
         pivot.add(arm);
 
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), skinMat);
+        const hand = new THREE.Mesh(handGeo, skinMat);
         hand.position.y = -0.72;
         pivot.add(hand);
 
@@ -748,17 +735,17 @@
         return pivot;
       }
 
+      const legGeo = new THREE.BoxGeometry(0.26, 0.66, 0.26);
+      const bootGeo = new THREE.BoxGeometry(0.28, 0.22, 0.36);
       function makeLeg(side) {
         const pivot = new THREE.Group();
         pivot.position.set(side * 0.21, 0.84, 0);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.66, 0.26), pantsMat);
+        const leg = new THREE.Mesh(legGeo, pantsMat);
         leg.position.y = -0.33;
-        leg.castShadow = true;
         pivot.add(leg);
 
-        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.36), bootMat);
+        const boot = new THREE.Mesh(bootGeo, bootMat);
         boot.position.set(0, -0.73, -0.04);
-        boot.castShadow = true;
         pivot.add(boot);
 
         root.add(pivot);
@@ -771,7 +758,7 @@
       const legR = makeLeg(1);
 
       const shadowDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.65, 16),
+        new THREE.CircleGeometry(0.65, 12),
         new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.32 })
       );
       shadowDisc.rotation.x = -Math.PI / 2;
@@ -785,25 +772,22 @@
     const playerMesh = createAdventurer();
 
     // =========================================================================
-    // 6. PIÈCES D'OR & PARTICULES ÉTINCELANTES
+    // 7. PIÈCES D'OR & POOL DE PARTICULES (ZÉRO ALLOCATION EN JEU)
     // =========================================================================
     const coins = [];
-    const coinGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.18, 18);
+    const coinGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.18, 12);
     coinGeo.rotateX(Math.PI / 2);
-    const coinMat = new THREE.MeshStandardMaterial({
+    const coinMat = new THREE.MeshLambertMaterial({
       color: 0xfacc15,
       emissive: 0xd97706,
-      emissiveIntensity: 0.35,
-      metalness: 0.8,
-      roughness: 0.22
+      emissiveIntensity: 0.38
     });
 
     let nextCoinSpawnZ = -18;
 
     function spawnCoinGroup(startZ) {
       const lateral = (Math.random() - 0.5) * (PATH_WIDTH - 2.6);
-      const count = 5;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < 5; i++) {
         const z = startZ - i * 3.8;
         const overHole = isGroundHoleAt(z) || isGroundHoleAt(z - 1.5) || isGroundHoleAt(z + 1.5);
         const y = overHole ? 3.2 : 1.15;
@@ -815,44 +799,54 @@
       }
     }
 
-    const particles = [];
-    const partGeo = new THREE.SphereGeometry(0.16, 6, 6);
+    // Pool fixe de 24 particules réutilisables
+    const particlePool = [];
+    const partGeo = new THREE.SphereGeometry(0.16, 5, 5);
     const partMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(partGeo, partMat);
+      m.visible = false;
+      scene.add(m);
+      particlePool.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0 });
+    }
 
     function spawnSparkles(pos) {
-      for (let i = 0; i < 10; i++) {
-        const m = new THREE.Mesh(partGeo, partMat);
-        m.position.copy(pos);
-        scene.add(m);
-        particles.push({
-          mesh: m,
-          vel: new THREE.Vector3(
-            (Math.random() - 0.5) * 10,
-            2 + Math.random() * 8,
-            (Math.random() - 0.5) * 10
-          ),
-          life: 0.4
-        });
+      let spawned = 0;
+      for (let i = 0; i < particlePool.length && spawned < 8; i++) {
+        const p = particlePool[i];
+        if (p.life <= 0) {
+          p.mesh.position.copy(pos);
+          p.mesh.visible = true;
+          p.mesh.scale.setScalar(1);
+          p.vx = (Math.random() - 0.5) * 9;
+          p.vy = 2 + Math.random() * 7;
+          p.vz = (Math.random() - 0.5) * 9;
+          p.life = 0.38;
+          spawned++;
+        }
       }
     }
 
     function updateParticles(dt) {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.life -= dt;
-        if (p.life <= 0) {
-          scene.remove(p.mesh);
-          particles.splice(i, 1);
-        } else {
-          p.vel.y -= 18 * dt;
-          p.mesh.position.addScaledVector(p.vel, dt);
-          p.mesh.scale.setScalar(p.life * 2.5);
+      for (let i = 0; i < particlePool.length; i++) {
+        const p = particlePool[i];
+        if (p.life > 0) {
+          p.life -= dt;
+          if (p.life <= 0) {
+            p.mesh.visible = false;
+          } else {
+            p.vy -= 18 * dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.position.z += p.vz * dt;
+            p.mesh.scale.setScalar(p.life * 2.5);
+          }
         }
       }
     }
 
     // =========================================================================
-    // 7. LOGIQUE DE JEU, SAUT & CONTRÔLES CLAVIER / SMARTPHONE (DÉPLACEMENT DROIT)
+    // 8. CONTRÔLES DOUX (INERTIE & LISSAGE) & LOGIQUE DE JEU
     // =========================================================================
     const game = {
       running: false,
@@ -862,14 +856,17 @@
       comboTimer: 0,
       pos: new THREE.Vector3(0, 0, 0),
       velY: 0,
+      lateralVel: 0,     // Vitesse latérale lissée pour un mouvement tout en douceur
+      smoothSteer: 0,    // Entrée de direction lissée
       speed: 20,
       grounded: true,
       jumpsLeft: 2,
       fallingInHole: false,
       runCycle: 0,
-      touchStartX: null,
+      touchLastX: null,
       touchStartTime: 0,
-      touchSteer: 0
+      touchMovedDist: 0,
+      touchDeltaSteer: 0
     };
 
     const keys = {};
@@ -899,35 +896,41 @@
       keys[e.code] = false;
     });
 
+    // Contrôles tactiles fluides et progressifs
     canvas.addEventListener('touchstart', (e) => {
       if (!game.running || game.over) return;
       e.preventDefault();
       const t = e.touches[0];
-      game.touchStartX = t.clientX;
+      game.touchLastX = t.clientX;
       game.touchStartTime = performance.now();
-      game.touchSteer = 0;
+      game.touchMovedDist = 0;
+      game.touchDeltaSteer = 0;
     }, { passive: false });
 
     canvas.addEventListener('touchmove', (e) => {
-      if (!game.running || game.over || game.touchStartX === null) return;
+      if (!game.running || game.over || game.touchLastX === null) return;
       e.preventDefault();
-      const dx = e.touches[0].clientX - game.touchStartX;
-      game.touchSteer = Math.max(-1, Math.min(1, dx / 55));
+      const currentX = e.touches[0].clientX;
+      const stepDx = currentX - game.touchLastX;
+      game.touchLastX = currentX;
+      game.touchMovedDist += Math.abs(stepDx);
+      // Glissement progressif et doux proportionnel au mouvement du doigt
+      game.touchDeltaSteer = Math.max(-1, Math.min(1, stepDx / 18));
     }, { passive: false });
 
     canvas.addEventListener('touchend', (e) => {
       if (!game.running || game.over) return;
       e.preventDefault();
       const elapsed = performance.now() - game.touchStartTime;
-      if (Math.abs(game.touchSteer) < 0.22 && elapsed < 260) {
+      if (game.touchMovedDist < 14 && elapsed < 260) {
         triggerJump();
       }
-      game.touchStartX = null;
-      game.touchSteer = 0;
+      game.touchLastX = null;
+      game.touchDeltaSteer = 0;
     }, { passive: false });
 
-    function getHorizontalInput() {
-      let dir = game.touchSteer;
+    function getRawHorizontalInput() {
+      let dir = game.touchDeltaSteer;
       if (keys['ArrowLeft'] || keys['KeyA'] || keys['KeyQ']) dir -= 1;
       if (keys['ArrowRight'] || keys['KeyD']) dir += 1;
       return Math.max(-1, Math.min(1, dir));
@@ -945,6 +948,8 @@
       game.comboTimer = 0;
       game.pos.set(0, 0, 0);
       game.velY = 0;
+      game.lateralVel = 0;
+      game.smoothSteer = 0;
       game.speed = 20;
       game.grounded = true;
       game.jumpsLeft = 2;
@@ -973,22 +978,36 @@
     }
 
     function updateGame(dt, time) {
-      // Vitesse de course strictement tout droit vers l'avant (-Z)
-      game.speed = Math.min(32, 20 + (-game.pos.z) * 0.008);
+      game.speed = Math.min(31, 20 + (-game.pos.z) * 0.0075);
 
-      const steer = getHorizontalInput();
+      const rawSteer = getRawHorizontalInput();
+      // Amortissement tactile progressif après chaque glissement
+      game.touchDeltaSteer *= Math.pow(0.015, dt);
+
+      // Lissage de l'entrée pour éviter toute réaction brusque
+      game.smoothSteer += (rawSteer - game.smoothSteer) * Math.min(1, dt * 10);
+
       const maxLat = PATH_WIDTH / 2 - 0.65;
+      const maxLateralSpeed = 10.5; // Vitesse latérale douce et maîtrisable
 
       if (!game.fallingInHole) {
-        // Déplacement latéral pur et réactif sans biais
-        game.pos.x += steer * 14.5 * dt;
-        game.pos.x = Math.max(-maxLat, Math.min(maxLat, game.pos.x));
+        const targetVelX = game.smoothSteer * maxLateralSpeed;
+        // Inertie douce à l'accélération et au freinage
+        game.lateralVel += (targetVelX - game.lateralVel) * Math.min(1, dt * 9.5);
+        game.pos.x += game.lateralVel * dt;
 
-        // Avancée tout droit
+        // Rebond doux sur les bordures du sentier
+        if (game.pos.x > maxLat) {
+          game.pos.x = maxLat;
+          game.lateralVel = 0;
+        } else if (game.pos.x < -maxLat) {
+          game.pos.x = -maxLat;
+          game.lateralVel = 0;
+        }
+
         game.pos.z -= game.speed * dt;
       }
 
-      // Gravité et saut
       const gravity = -36;
       game.velY += gravity * dt;
       game.pos.y += game.velY * dt;
@@ -1008,17 +1027,16 @@
             game.jumpsLeft = 2;
           }
         }
-      } else {
-        if (game.pos.y < -4.2) {
-          endGame();
-          return;
-        }
+      } else if (game.pos.y < -4.2) {
+        endGame();
+        return;
       }
 
-      // Orientation naturelle du personnage (toujours de dos face à la route)
+      // Inclinaison souple et naturelle du personnage selon sa vitesse latérale
+      const tiltRatio = game.lateralVel / maxLateralSpeed;
       playerMesh.root.position.copy(game.pos);
-      playerMesh.root.rotation.y = -steer * 0.18;
-      playerMesh.root.rotation.z = -steer * 0.12;
+      playerMesh.root.rotation.y = -tiltRatio * 0.22;
+      playerMesh.root.rotation.z = -tiltRatio * 0.14;
 
       if (game.grounded) {
         game.runCycle += dt * game.speed * 0.85;
@@ -1037,11 +1055,9 @@
 
       playerMesh.shadowDisc.visible = !overHole && !game.fallingInHole;
       playerMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
-      const shadowScale = Math.max(0.35, 1 - game.pos.y * 0.12);
-      playerMesh.shadowDisc.scale.setScalar(shadowScale);
+      playerMesh.shadowDisc.scale.setScalar(Math.max(0.35, 1 - game.pos.y * 0.12));
 
-      // Génération et collecte des pièces d'or
-      while (nextCoinSpawnZ > game.pos.z - 160) {
+      while (nextCoinSpawnZ > game.pos.z - 135) {
         spawnCoinGroup(nextCoinSpawnZ);
         nextCoinSpawnZ -= 28 + Math.random() * 10;
       }
@@ -1054,29 +1070,33 @@
         }
       }
 
-      const heroCenter = new THREE.Vector3(game.pos.x, game.pos.y + 1.1, game.pos.z);
+      const heroY = game.pos.y + 1.1;
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         c.mesh.rotation.y = time * 3.5 + i * 0.5;
-        // La pièce suit la courbure visuelle au loin et s'aligne sur sa voie à l'approche
         c.mesh.position.x = c.baseLateral + getHorizonCurveOffset(c.z, game.pos.z);
 
-        if (!c.collected && c.mesh.position.distanceTo(heroCenter) < 1.8) {
-          c.collected = true;
-          c.mesh.visible = false;
-          game.coins += game.combo;
-          game.combo = Math.min(8, game.combo + 1);
-          game.comboTimer = 3.0;
+        if (!c.collected) {
+          const dx = c.mesh.position.x - game.pos.x;
+          const dy = c.mesh.position.y - heroY;
+          const dz = c.z - game.pos.z;
+          if (dx * dx + dy * dy + dz * dz < 3.25) {
+            c.collected = true;
+            c.mesh.visible = false;
+            game.coins += game.combo;
+            game.combo = Math.min(8, game.combo + 1);
+            game.comboTimer = 3.0;
 
-          hudCoins.textContent = game.coins.toLocaleString('fr-FR');
-          hudCombo.textContent = 'COMBO x' + game.combo;
-          hudCombo.classList.add('active');
+            hudCoins.textContent = game.coins.toLocaleString('fr-FR');
+            hudCombo.textContent = 'COMBO x' + game.combo;
+            hudCombo.classList.add('active');
 
-          spawnSparkles(c.mesh.position);
-          Sound.playCoin(game.combo);
+            spawnSparkles(c.mesh.position);
+            Sound.playCoin(game.combo);
+          }
         }
 
-        if (c.z > game.pos.z + 16) {
+        if (c.z > game.pos.z + 14) {
           scene.remove(c.mesh);
           coins.splice(i, 1);
         }
@@ -1085,37 +1105,35 @@
       hudDist.textContent = Math.max(0, Math.floor(-game.pos.z)) + ' m';
     }
 
-    // Caméra parfaitement axée derrière le personnage
     function updateCameraAndSky(dt, time) {
-      const targetCamX = game.pos.x * 0.45; // Légère suivi latéral pour garder la route centrée
-      const targetCamY = Math.max(2.6, game.pos.y * 0.55 + 4.4);
-      const targetCamZ = game.pos.z + 9.2;
+      const targetCamX = game.pos.x * 0.42;
+      const targetCamY = Math.max(2.6, game.pos.y * 0.5 + 4.4);
 
-      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 12);
-      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 10);
-      camera.position.z = targetCamZ;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 7.5);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8.0);
+      camera.position.z = game.pos.z + 9.2;
 
       camera.lookAt(
-        game.pos.x * 0.35,
-        Math.max(1.2, game.pos.y * 0.4 + 1.5),
+        game.pos.x * 0.3,
+        Math.max(1.2, game.pos.y * 0.35 + 1.5),
         game.pos.z - 12
       );
 
-      if (window._sunMesh) {
-        window._sunMesh.position.set(55, 78, game.pos.z - 160);
-      }
-      for (const cl of clouds) {
-        cl.position.x += 1.4 * dt;
-        if (cl.position.z > game.pos.z + 30) {
-          cl.position.z = game.pos.z - 220 - Math.random() * 40;
-          cl.position.x = (Math.random() - 0.5) * 140;
+      sunMesh.position.set(48, 68, game.pos.z - 135);
+
+      for (let i = 0; i < clouds.length; i++) {
+        const cl = clouds[i];
+        cl.position.x += 1.2 * dt;
+        if (cl.position.z > game.pos.z + 25) {
+          cl.position.z = game.pos.z - 150 - Math.random() * 25;
+          cl.position.x = (Math.random() - 0.5) * 110;
         }
       }
-      for (const rotor of windmillBlades) {
-        rotor.rotation.z += 1.1 * dt;
+      for (let i = 0; i < windmillBlades.length; i++) {
+        windmillBlades[i].rotation.z += 1.1 * dt;
       }
-
-      for (const a of meadowAnimals) {
+      for (let i = 0; i < meadowAnimals.length; i++) {
+        const a = meadowAnimals[i];
         if (a.kind === 'rabbit') {
           a.mesh.position.y = Math.abs(Math.sin(time * 4.5 + a.phase)) * 0.42;
         } else {
@@ -1125,7 +1143,7 @@
     }
 
     // =========================================================================
-    // 8. BOUCLE PRINCIPALE & BOUTONS D'INTERFACE
+    // 9. BOUCLE PRINCIPALE & BOUTONS D'INTERFACE
     // =========================================================================
     document.getElementById('start-btn').addEventListener('click', () => {
       Sound.init();
