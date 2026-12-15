@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Balade Champêtre 3D — Course & Pièces d'Or</title>
+  <title>Balade Champêtre 3D — Course &amp; Pièces d'Or</title>
   <style>
     * {
       box-sizing: border-box;
@@ -351,7 +351,6 @@
 
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 260);
 
-    // Lumières ensoleillées
     const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3f6212, 0.9);
     scene.add(hemiLight);
 
@@ -368,7 +367,6 @@
     sunLight.shadow.camera.bottom = -d;
     scene.add(sunLight);
 
-    // Soleil & Nuages décoratifs
     const clouds = [];
     (function buildSkyDecor() {
       const sunMesh = new THREE.Mesh(
@@ -408,7 +406,7 @@
     }
 
     // =========================================================================
-    // 4. TERRAIN, SENTIER EN TERRE, TROUS (CREVASSES) & DÉCORS CHAMPÊTRES
+    // 4. TERRAIN, SENTIER, TROUS, DÉCORS & ANIMAUX DISCRETS DANS L'HERBE
     // =========================================================================
     const PATH_WIDTH = 9.0;
     const TILE_LEN = 6.0;
@@ -427,24 +425,26 @@
     const millBodyMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
     const millRoofMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
 
+    // Matériaux pour les animaux stylisés (moutons, vaches, lapins)
+    const sheepWoolMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+    const animalDarkMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const cowWhiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const rabbitBrownMat = new THREE.MeshLambertMaterial({ color: 0xa16207 });
+
     const tiles = [];
     const windmillBlades = [];
-
-    // Ensemble des indices de tuiles qui sont des trous à sauter
+    const meadowAnimals = [];
     const holeTileIndices = new Set();
 
     function ensureHolesUpTo(maxRowIndex) {
-      // On parcourt vers les indices négatifs (le joueur court vers -Z)
       if (typeof ensureHolesUpTo.lastRow === 'undefined') {
-        ensureHolesUpTo.lastRow = -8; // Premiers mètres sans trou pour démarrer sereinement
+        ensureHolesUpTo.lastRow = -8;
       }
       while (ensureHolesUpTo.lastRow > maxRowIndex) {
         ensureHolesUpTo.lastRow--;
         const r = ensureHolesUpTo.lastRow;
-        // Espacement régulier avec variation (tous les 6 à 9 blocs)
         if (Math.abs(r) > 8 && Math.abs(r) % 7 === 0) {
           holeTileIndices.add(r);
-          // Parfois un trou double (2 tuiles de long = 12 m) après 150 m
           if (Math.abs(r) > 28 && Math.random() < 0.45) {
             holeTileIndices.add(r - 1);
           }
@@ -497,10 +497,67 @@
       return g;
     }
 
+    // Création d'un animal discret dans l'herbe (mouton, vache ou lapin)
+    function createMeadowAnimal(kind) {
+      const g = new THREE.Group();
+      if (kind === 'sheep') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 1.15), sheepWoolMat);
+        body.position.y = 0.65;
+        body.castShadow = true;
+        g.add(body);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.45), animalDarkMat);
+        head.position.set(0, 0.82, -0.65);
+        g.add(head);
+
+        [[-0.28, -0.38], [0.28, -0.38], [-0.28, 0.38], [0.28, 0.38]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.14), animalDarkMat);
+          leg.position.set(lx, 0.19, lz);
+          g.add(leg);
+        });
+      } else if (kind === 'cow') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.9, 1.65), cowWhiteMat);
+        body.position.y = 0.85;
+        body.castShadow = true;
+        g.add(body);
+
+        const patch = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.55, 0.75), animalDarkMat);
+        patch.position.set(0, 0.98, 0.1);
+        g.add(patch);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.55, 0.55), cowWhiteMat);
+        head.position.set(0, 1.05, -0.95);
+        g.add(head);
+
+        [[-0.36, -0.58], [0.36, -0.58], [-0.36, 0.58], [0.36, 0.58]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.18), animalDarkMat);
+          leg.position.set(lx, 0.22, lz);
+          g.add(leg);
+        });
+      } else {
+        // Lapin bondissant
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.52), rabbitBrownMat);
+        body.position.y = 0.32;
+        g.add(body);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), rabbitBrownMat);
+        head.position.set(0, 0.48, -0.28);
+        g.add(head);
+
+        [-0.08, 0.08].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.08), rabbitBrownMat);
+          ear.position.set(ex, 0.72, -0.24);
+          g.add(ear);
+        });
+      }
+
+      meadowAnimals.push({ mesh: g, kind, phase: Math.random() * Math.PI * 2, baseY: 0 });
+      return g;
+    }
+
     function createTerrainTile(slotIndex) {
       const g = new THREE.Group();
 
-      // Prairie gauche & droite (toujours présente sur les côtés)
       const meadowSideWidth = 75;
       const gMat = slotIndex % 2 === 0 ? grassMat : grassAltMat;
 
@@ -514,14 +571,12 @@
       rightMeadow.receiveShadow = true;
       g.add(rightMeadow);
 
-      // Groupe "Sol du chemin" (masqué lorsque la tuile est un trou)
       const pathSolidGroup = new THREE.Group();
       const dirtMesh = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.15), dirtMat);
       dirtMesh.position.y = -1.0;
       dirtMesh.receiveShadow = true;
       pathSolidGroup.add(dirtMesh);
 
-      // Bordures en terre battue / pierres
       [-1, 1].forEach(side => {
         const edge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, TILE_LEN + 0.15), dirtEdgeMat);
         edge.position.set(side * (PATH_WIDTH / 2 - 0.15), 0.05, 0);
@@ -529,7 +584,6 @@
       });
       g.add(pathSolidGroup);
 
-      // Groupe "Trou / Ravin avec eau au fond" (visible uniquement quand la tuile est un trou)
       const holeGroup = new THREE.Group();
       const chasmWallFront = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 3.5, 0.4), dirtEdgeMat);
       chasmWallFront.position.set(0, -1.75, -TILE_LEN / 2 + 0.2);
@@ -546,7 +600,6 @@
       holeGroup.visible = false;
       g.add(holeGroup);
 
-      // Clôture en bois sur le bord de la prairie
       [-1, 1].forEach(side => {
         const fx = side * (PATH_WIDTH / 2 + 0.85);
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), woodMat);
@@ -563,33 +616,44 @@
         g.add(rail2);
       });
 
-      // Décors naturels aléatoires sur les prairies latérales
-      [-1, 1].forEach(side => {
-        const r = Math.random();
-        const distOut = PATH_WIDTH / 2 + 3.5 + Math.random() * 24;
-        if (r < 0.34) {
-          const tree = createTree();
-          const sc = 0.85 + Math.random() * 0.55;
-          tree.scale.setScalar(sc);
-          tree.position.set(side * distOut, 0, (Math.random() - 0.5) * 3);
-          g.add(tree);
-        } else if (r < 0.46) {
-          // Botte de foin cylindrique
-          const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.4, 12), hayMat);
-          hay.rotation.z = Math.PI / 2;
-          hay.position.set(side * (PATH_WIDTH / 2 + 4.5 + Math.random() * 14), 0.95, 0);
-          hay.castShadow = true;
-          g.add(hay);
-        } else if (r < 0.56) {
-          // Rocher de campagne
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85 + Math.random() * 0.5, 0), stoneMat);
-          rock.position.set(side * (PATH_WIDTH / 2 + 2.5 + Math.random() * 12), 0.5, 0);
-          rock.castShadow = true;
-          g.add(rock);
-        }
-      });
+      // Décors et animaux discrets dans l'herbe (une seule zone par tuile pour garder l'affichage aéré)
+      const side = slotIndex % 2 === 0 ? -1 : 1;
+      const distOut = PATH_WIDTH / 2 + 3.5 + Math.random() * 14;
+      const roll = slotIndex % 7;
 
-      // Un moulin à vent sur un des emplacements lointains
+      if (roll === 0 || roll === 3) {
+        const tree = createTree();
+        tree.scale.setScalar(0.85 + Math.random() * 0.45);
+        tree.position.set(side * (distOut + 4), 0, (Math.random() - 0.5) * 2);
+        g.add(tree);
+      } else if (roll === 1) {
+        const animal = createMeadowAnimal('sheep');
+        animal.position.set(side * (PATH_WIDTH / 2 + 4.2 + Math.random() * 5), 0, 0);
+        animal.rotation.y = side * 0.6;
+        g.add(animal);
+      } else if (roll === 4) {
+        const animal = createMeadowAnimal('cow');
+        animal.position.set(side * (PATH_WIDTH / 2 + 5.5 + Math.random() * 6), 0, 0);
+        animal.rotation.y = -side * 0.5;
+        g.add(animal);
+      } else if (roll === 6) {
+        const animal = createMeadowAnimal('rabbit');
+        animal.position.set(side * (PATH_WIDTH / 2 + 2.8 + Math.random() * 3), 0, 0);
+        animal.rotation.y = side * 0.4;
+        g.add(animal);
+      } else if (roll === 2) {
+        const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.4, 12), hayMat);
+        hay.rotation.z = Math.PI / 2;
+        hay.position.set(side * (PATH_WIDTH / 2 + 4.5 + Math.random() * 8), 0.95, 0);
+        hay.castShadow = true;
+        g.add(hay);
+      } else {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85 + Math.random() * 0.4, 0), stoneMat);
+        rock.position.set(side * (PATH_WIDTH / 2 + 3.0 + Math.random() * 7), 0.5, 0);
+        rock.castShadow = true;
+        g.add(rock);
+      }
+
       if (slotIndex === 18) {
         const mill = createWindmill();
         mill.position.set(-22, 0, 0);
@@ -638,26 +702,23 @@
     function createAdventurer() {
       const root = new THREE.Group();
 
-      const tunicMat = new THREE.MeshLambertMaterial({ color: 0x2563eb }); // Veste bleue
-      const pantsMat = new THREE.MeshLambertMaterial({ color: 0x334155 }); // Pantalon sombre
+      const tunicMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
+      const pantsMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
       const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
       const hairMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
-      const packMat = new THREE.MeshLambertMaterial({ color: 0xb45309 }); // Sac à dos cuir
+      const packMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
       const bootMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
 
-      // Torse
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.44), tunicMat);
       torso.position.y = 1.28;
       torso.castShadow = true;
       root.add(torso);
 
-      // Sac à dos d'explorateur (bien visible de dos)
       const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.28), packMat);
       backpack.position.set(0, 1.32, 0.32);
       backpack.castShadow = true;
       root.add(backpack);
 
-      // Tête & Cheveux
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), skinMat);
       head.position.y = 2.02;
       head.castShadow = true;
@@ -668,7 +729,6 @@
       hair.rotation.x = -0.25;
       root.add(hair);
 
-      // Bras
       function makeArm(side) {
         const pivot = new THREE.Group();
         pivot.position.set(side * 0.52, 1.66, 0);
@@ -685,7 +745,6 @@
         return pivot;
       }
 
-      // Jambes
       function makeLeg(side) {
         const pivot = new THREE.Group();
         pivot.position.set(side * 0.21, 0.84, 0);
@@ -708,7 +767,6 @@
       const legL = makeLeg(-1);
       const legR = makeLeg(1);
 
-      // Ombre au sol sous le personnage
       const shadowDisc = new THREE.Mesh(
         new THREE.CircleGeometry(0.65, 16),
         new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.32 })
@@ -745,7 +803,6 @@
       for (let i = 0; i < count; i++) {
         const z = startZ - i * 3.8;
         const overHole = isGroundHoleAt(z) || isGroundHoleAt(z - 1.5) || isGroundHoleAt(z + 1.5);
-        // Si la pièce est au-dessus d'un trou, on la place en arc de saut !
         const y = overHole ? 3.2 : 1.15;
 
         const mesh = new THREE.Mesh(coinGeo, coinMat);
@@ -846,7 +903,6 @@
       keys[e.code] = false;
     });
 
-    // Contrôles tactiles smartphone
     canvas.addEventListener('touchstart', (e) => {
       if (!game.running || game.over) return;
       e.preventDefault();
@@ -867,7 +923,6 @@
       if (!game.running || game.over) return;
       e.preventDefault();
       const elapsed = performance.now() - game.touchStartTime;
-      // Si appui bref ou faible glissement -> Saut !
       if (Math.abs(game.touchSteer) < 0.22 && elapsed < 260) {
         triggerJump();
       }
@@ -900,7 +955,6 @@
       game.jumpsLeft = 2;
       game.fallingInHole = false;
 
-      // Nettoyage des anciennes pièces
       for (const c of coins) scene.remove(c.mesh);
       coins.length = 0;
       nextCoinSpawnZ = -18;
@@ -924,7 +978,6 @@
     }
 
     function updateGame(dt, time) {
-      // Accélération progressive douce avec la distance
       game.speed = Math.min(31, 19 + (-game.pos.z) * 0.008);
 
       const steer = getHorizontalInput();
@@ -938,7 +991,6 @@
         game.pos.z -= Math.cos(yaw) * game.speed * dt;
       }
 
-      // Gravité et saut
       const gravity = -36;
       game.velY += gravity * dt;
       game.pos.y += game.velY * dt;
@@ -948,7 +1000,6 @@
       if (!game.fallingInHole) {
         if (game.pos.y <= 0) {
           if (overHole) {
-            // Le personnage tombe dans le trou !
             game.fallingInHole = true;
             game.grounded = false;
             Sound.playFall();
@@ -960,19 +1011,16 @@
           }
         }
       } else {
-        // Chute dans le ravin jusqu'au déclenchement du Game Over
         if (game.pos.y < -4.2) {
           endGame();
           return;
         }
       }
 
-      // Calcul de la position mondiale sur le sentier sinueux
       const pathX = getPathCenterX(game.pos.z);
       const yaw = getPathYaw(game.pos.z);
       game.pos.x = pathX + Math.cos(yaw) * game.lateralOffset;
 
-      // Mise à jour du personnage animé (vue de dos)
       playerMesh.root.position.copy(game.pos);
       playerMesh.root.rotation.y = yaw - steer * 0.25;
       playerMesh.root.rotation.z = -steer * 0.14;
@@ -986,20 +1034,17 @@
         playerMesh.armR.rotation.x = swing * 0.7;
         playerMesh.root.position.y += Math.abs(Math.cos(game.runCycle)) * 0.14;
       } else {
-        // Posture de saut dynamique
         playerMesh.legL.rotation.x = 0.55;
         playerMesh.legR.rotation.x = -0.45;
         playerMesh.armL.rotation.x = -1.9;
         playerMesh.armR.rotation.x = -1.9;
       }
 
-      // Ombre au sol (masquée au-dessus d'un trou)
       playerMesh.shadowDisc.visible = !overHole && !game.fallingInHole;
       playerMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
       const shadowScale = Math.max(0.35, 1 - game.pos.y * 0.12);
       playerMesh.shadowDisc.scale.setScalar(shadowScale);
 
-      // Génération et collecte des pièces d'or
       while (nextCoinSpawnZ > game.pos.z - 160) {
         spawnCoinGroup(nextCoinSpawnZ);
         nextCoinSpawnZ -= 28 + Math.random() * 10;
@@ -1042,26 +1087,37 @@
       hudDist.textContent = Math.max(0, Math.floor(-game.pos.z)) + ' m';
     }
 
-    function updateCameraAndSky(dt) {
-      const yaw = getPathYaw(game.pos.z);
-      const camDist = 8.8;
-      const camHeight = 4.4;
+    // Pivot centré sur le personnage dans les virages pour garder le sentier bien axé
+    let smoothedYaw = 0;
+    function updateCameraAndSky(dt, time) {
+      const targetYaw = getPathYaw(game.pos.z - 6);
+      smoothedYaw += (targetYaw - smoothedYaw) * Math.min(1, dt * 7.5);
 
-      const desiredCam = new THREE.Vector3(
-        game.pos.x + Math.sin(yaw) * camDist,
-        Math.max(2.2, game.pos.y * 0.55 + camHeight),
-        game.pos.z + Math.cos(yaw) * camDist
+      const pivot = new THREE.Vector3(
+        game.pos.x,
+        Math.max(1.4, game.pos.y * 0.55 + 1.7),
+        game.pos.z
       );
-      camera.position.lerp(desiredCam, Math.min(1, dt * 10));
 
-      const lookAtPos = new THREE.Vector3(
-        game.pos.x - Math.sin(yaw) * 9,
-        Math.max(1.2, game.pos.y * 0.4 + 1.6),
-        game.pos.z - Math.cos(yaw) * 9
+      const camDist = 9.0;
+      const camHeight = 3.3;
+
+      // Caméra placée derrière le pivot orienté selon l'avancée
+      const camOffset = new THREE.Vector3(
+        Math.sin(smoothedYaw) * camDist,
+        camHeight,
+        Math.cos(smoothedYaw) * camDist
       );
-      camera.lookAt(lookAtPos);
+      camera.position.lerp(pivot.clone().add(camOffset), Math.min(1, dt * 11));
 
-      // Soleil et nuages accompagnent l'horizon
+      // Cible de visée légèrement en avant du personnage sur l'axe du chemin
+      const lookAhead = new THREE.Vector3(
+        pivot.x - Math.sin(smoothedYaw) * 8.5,
+        pivot.y - 0.35,
+        pivot.z - Math.cos(smoothedYaw) * 8.5
+      );
+      camera.lookAt(lookAhead);
+
       if (window._sunMesh) {
         window._sunMesh.position.set(game.pos.x + 65, 78, game.pos.z - 160);
       }
@@ -1074,6 +1130,15 @@
       }
       for (const rotor of windmillBlades) {
         rotor.rotation.z += 1.1 * dt;
+      }
+
+      // Animation légère des animaux dans l'herbe
+      for (const a of meadowAnimals) {
+        if (a.kind === 'rabbit') {
+          a.mesh.position.y = Math.abs(Math.sin(time * 4.5 + a.phase)) * 0.42;
+        } else {
+          a.mesh.rotation.z = Math.sin(time * 1.8 + a.phase) * 0.04;
+        }
       }
     }
 
@@ -1111,7 +1176,6 @@
       if (game.running && !game.over) {
         updateGame(dt, timeSec);
       } else if (!game.over) {
-        // Aperçu animé en arrière-plan avant le lancement
         game.pos.z -= 8 * dt;
         game.pos.x = getPathCenterX(game.pos.z);
         playerMesh.root.position.copy(game.pos);
@@ -1127,7 +1191,7 @@
 
       updateTerrain(game.pos.z);
       updateParticles(dt);
-      updateCameraAndSky(dt);
+      updateCameraAndSky(dt, timeSec);
 
       renderer.render(scene, camera);
     }
