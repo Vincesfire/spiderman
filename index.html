@@ -235,7 +235,7 @@
       <div class="badge">Aventure en plein air</div>
       <h1>BALADE CHAMPÊTRE 3D</h1>
       <p class="subtitle">
-        Cours le long du sentier de campagne, saute par-dessus les crevasses et récolte un maximum de pièces d'or !
+        Cours tout droit le long du sentier de campagne, saute par-dessus les crevasses et récolte un maximum de pièces d'or !
       </p>
       <div class="controls-grid">
         <div class="ctrl-box">
@@ -244,7 +244,7 @@
         </div>
         <div class="ctrl-box">
           <strong>Smartphone</strong>
-          <span><b>Appuyer (Tap)</b> : Sauter<br><b>Glisser ↔</b> : Se déplacer sur le chemin</span>
+          <span><b>Appuyer (Tap)</b> : Sauter<br><b>Glisser ↔</b> : Se déplacer gauche / droite</span>
         </div>
       </div>
       <button class="btn-primary" id="start-btn">Commencer la balade</button>
@@ -347,7 +347,7 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87cefa);
-    scene.fog = new THREE.Fog(0xbae6fd, 55, 220);
+    scene.fog = new THREE.Fog(0xbae6fd, 60, 220);
 
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 260);
 
@@ -373,7 +373,7 @@
         new THREE.SphereGeometry(9, 20, 20),
         new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
       );
-      sunMesh.position.set(65, 78, -160);
+      sunMesh.position.set(55, 78, -160);
       scene.add(sunMesh);
 
       const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -394,15 +394,17 @@
     })();
 
     // =========================================================================
-    // 3. COURBE SINUEUSE DU SENTIER DE CAMPAGNE
+    // 3. COURBURE VISUELLE À L'HORIZON (LE JOUEUR AVANCE TOUJOURS TOUT DROIT)
     // =========================================================================
-    function getPathCenterX(z) {
-      return Math.sin(z * 0.022) * 9.5 + Math.sin(z * 0.009) * 6.0;
-    }
-
-    function getPathYaw(z) {
-      const slope = 9.5 * 0.022 * Math.cos(z * 0.022) + 6.0 * 0.009 * Math.cos(z * 0.009);
-      return Math.atan2(-slope, 1);
+    // Cette fonction calcule un léger décalage visuel progressif en fonction de la
+    // distance devant le joueur (distAhead). Au niveau du joueur (distAhead = 0),
+    // le décalage est strictement 0 : le déplacement est 100% droit et naturel.
+    function getHorizonCurveOffset(worldZ, playerZ) {
+      const distAhead = Math.max(0, playerZ - worldZ);
+      // Courbe douce qui apparaît au loin (> 12m) et s'aligne naturellement à l'approche
+      const bendFactor = Math.pow(Math.max(0, distAhead - 10) * 0.015, 2.0);
+      const wave = Math.sin(worldZ * 0.014) * 11.0;
+      return wave * Math.min(1.6, bendFactor);
     }
 
     // =========================================================================
@@ -497,7 +499,6 @@
       return g;
     }
 
-    // Création d'un animal discret dans l'herbe (mouton, vache ou lapin)
     function createMeadowAnimal(kind) {
       const g = new THREE.Group();
       if (kind === 'sheep') {
@@ -535,7 +536,6 @@
           g.add(leg);
         });
       } else {
-        // Lapin bondissant
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.52), rabbitBrownMat);
         body.position.y = 0.32;
         g.add(body);
@@ -551,34 +551,34 @@
         });
       }
 
-      meadowAnimals.push({ mesh: g, kind, phase: Math.random() * Math.PI * 2, baseY: 0 });
+      meadowAnimals.push({ mesh: g, kind, phase: Math.random() * Math.PI * 2 });
       return g;
     }
 
     function createTerrainTile(slotIndex) {
       const g = new THREE.Group();
 
-      const meadowSideWidth = 75;
+      const meadowSideWidth = 85;
       const gMat = slotIndex % 2 === 0 ? grassMat : grassAltMat;
 
-      const leftMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.2), gMat);
+      const leftMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.25), gMat);
       leftMeadow.position.set(-(PATH_WIDTH / 2 + meadowSideWidth / 2), -1.0, 0);
       leftMeadow.receiveShadow = true;
       g.add(leftMeadow);
 
-      const rightMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.2), gMat);
+      const rightMeadow = new THREE.Mesh(new THREE.BoxGeometry(meadowSideWidth, 2.0, TILE_LEN + 0.25), gMat);
       rightMeadow.position.set(PATH_WIDTH / 2 + meadowSideWidth / 2, -1.0, 0);
       rightMeadow.receiveShadow = true;
       g.add(rightMeadow);
 
       const pathSolidGroup = new THREE.Group();
-      const dirtMesh = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.15), dirtMat);
+      const dirtMesh = new THREE.Mesh(new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.2), dirtMat);
       dirtMesh.position.y = -1.0;
       dirtMesh.receiveShadow = true;
       pathSolidGroup.add(dirtMesh);
 
       [-1, 1].forEach(side => {
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, TILE_LEN + 0.15), dirtEdgeMat);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, TILE_LEN + 0.2), dirtEdgeMat);
         edge.position.set(side * (PATH_WIDTH / 2 - 0.15), 0.05, 0);
         pathSolidGroup.add(edge);
       });
@@ -607,16 +607,15 @@
         post.castShadow = true;
         g.add(post);
 
-        const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN), woodMat);
+        const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN + 0.1), woodMat);
         rail1.position.set(fx, 0.85, 0);
         g.add(rail1);
 
-        const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN), woodMat);
+        const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, TILE_LEN + 0.1), woodMat);
         rail2.position.set(fx, 0.45, 0);
         g.add(rail2);
       });
 
-      // Décors et animaux discrets dans l'herbe (une seule zone par tuile pour garder l'affichage aéré)
       const side = slotIndex % 2 === 0 ? -1 : 1;
       const distOut = PATH_WIDTH / 2 + 3.5 + Math.random() * 14;
       const roll = slotIndex % 7;
@@ -686,8 +685,12 @@
         tile.pathSolidGroup.visible = !isHole;
         tile.holeGroup.visible = isHole;
 
-        tile.mesh.position.set(getPathCenterX(z), 0, z);
-        tile.mesh.rotation.y = getPathYaw(z);
+        const curveX = getHorizonCurveOffset(z, playerZ);
+        const curveNextX = getHorizonCurveOffset(z - TILE_LEN, playerZ);
+        const visualYaw = Math.atan2(-(curveNextX - curveX), TILE_LEN);
+
+        tile.mesh.position.set(curveX, 0, z);
+        tile.mesh.rotation.y = visualYaw;
       }
     }
 
@@ -806,15 +809,9 @@
         const y = overHole ? 3.2 : 1.15;
 
         const mesh = new THREE.Mesh(coinGeo, coinMat);
-        const cx = getPathCenterX(z);
-        const yaw = getPathYaw(z);
-        mesh.position.set(
-          cx + Math.cos(yaw) * lateral,
-          y,
-          z - Math.sin(yaw) * lateral
-        );
+        mesh.position.set(lateral, y, z);
         scene.add(mesh);
-        coins.push({ mesh, collected: false, z });
+        coins.push({ mesh, collected: false, z, baseLateral: lateral });
       }
     }
 
@@ -855,7 +852,7 @@
     }
 
     // =========================================================================
-    // 7. LOGIQUE DE JEU, SAUT & CONTRÔLES CLAVIER / SMARTPHONE
+    // 7. LOGIQUE DE JEU, SAUT & CONTRÔLES CLAVIER / SMARTPHONE (DÉPLACEMENT DROIT)
     // =========================================================================
     const game = {
       running: false,
@@ -865,8 +862,7 @@
       comboTimer: 0,
       pos: new THREE.Vector3(0, 0, 0),
       velY: 0,
-      lateralOffset: 0,
-      speed: 19,
+      speed: 20,
       grounded: true,
       jumpsLeft: 2,
       fallingInHole: false,
@@ -949,8 +945,7 @@
       game.comboTimer = 0;
       game.pos.set(0, 0, 0);
       game.velY = 0;
-      game.lateralOffset = 0;
-      game.speed = 19;
+      game.speed = 20;
       game.grounded = true;
       game.jumpsLeft = 2;
       game.fallingInHole = false;
@@ -978,19 +973,22 @@
     }
 
     function updateGame(dt, time) {
-      game.speed = Math.min(31, 19 + (-game.pos.z) * 0.008);
+      // Vitesse de course strictement tout droit vers l'avant (-Z)
+      game.speed = Math.min(32, 20 + (-game.pos.z) * 0.008);
 
       const steer = getHorizontalInput();
       const maxLat = PATH_WIDTH / 2 - 0.65;
 
       if (!game.fallingInHole) {
-        game.lateralOffset += steer * 13.5 * dt;
-        game.lateralOffset = Math.max(-maxLat, Math.min(maxLat, game.lateralOffset));
+        // Déplacement latéral pur et réactif sans biais
+        game.pos.x += steer * 14.5 * dt;
+        game.pos.x = Math.max(-maxLat, Math.min(maxLat, game.pos.x));
 
-        const yaw = getPathYaw(game.pos.z);
-        game.pos.z -= Math.cos(yaw) * game.speed * dt;
+        // Avancée tout droit
+        game.pos.z -= game.speed * dt;
       }
 
+      // Gravité et saut
       const gravity = -36;
       game.velY += gravity * dt;
       game.pos.y += game.velY * dt;
@@ -1017,13 +1015,10 @@
         }
       }
 
-      const pathX = getPathCenterX(game.pos.z);
-      const yaw = getPathYaw(game.pos.z);
-      game.pos.x = pathX + Math.cos(yaw) * game.lateralOffset;
-
+      // Orientation naturelle du personnage (toujours de dos face à la route)
       playerMesh.root.position.copy(game.pos);
-      playerMesh.root.rotation.y = yaw - steer * 0.25;
-      playerMesh.root.rotation.z = -steer * 0.14;
+      playerMesh.root.rotation.y = -steer * 0.18;
+      playerMesh.root.rotation.z = -steer * 0.12;
 
       if (game.grounded) {
         game.runCycle += dt * game.speed * 0.85;
@@ -1045,6 +1040,7 @@
       const shadowScale = Math.max(0.35, 1 - game.pos.y * 0.12);
       playerMesh.shadowDisc.scale.setScalar(shadowScale);
 
+      // Génération et collecte des pièces d'or
       while (nextCoinSpawnZ > game.pos.z - 160) {
         spawnCoinGroup(nextCoinSpawnZ);
         nextCoinSpawnZ -= 28 + Math.random() * 10;
@@ -1062,8 +1058,10 @@
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         c.mesh.rotation.y = time * 3.5 + i * 0.5;
+        // La pièce suit la courbure visuelle au loin et s'aligne sur sa voie à l'approche
+        c.mesh.position.x = c.baseLateral + getHorizonCurveOffset(c.z, game.pos.z);
 
-        if (!c.collected && c.mesh.position.distanceTo(heroCenter) < 1.75) {
+        if (!c.collected && c.mesh.position.distanceTo(heroCenter) < 1.8) {
           c.collected = true;
           c.mesh.visible = false;
           game.coins += game.combo;
@@ -1087,52 +1085,36 @@
       hudDist.textContent = Math.max(0, Math.floor(-game.pos.z)) + ' m';
     }
 
-    // Pivot centré sur le personnage dans les virages pour garder le sentier bien axé
-    let smoothedYaw = 0;
+    // Caméra parfaitement axée derrière le personnage
     function updateCameraAndSky(dt, time) {
-      const targetYaw = getPathYaw(game.pos.z - 6);
-      smoothedYaw += (targetYaw - smoothedYaw) * Math.min(1, dt * 7.5);
+      const targetCamX = game.pos.x * 0.45; // Légère suivi latéral pour garder la route centrée
+      const targetCamY = Math.max(2.6, game.pos.y * 0.55 + 4.4);
+      const targetCamZ = game.pos.z + 9.2;
 
-      const pivot = new THREE.Vector3(
-        game.pos.x,
-        Math.max(1.4, game.pos.y * 0.55 + 1.7),
-        game.pos.z
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 12);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 10);
+      camera.position.z = targetCamZ;
+
+      camera.lookAt(
+        game.pos.x * 0.35,
+        Math.max(1.2, game.pos.y * 0.4 + 1.5),
+        game.pos.z - 12
       );
-
-      const camDist = 9.0;
-      const camHeight = 3.3;
-
-      // Caméra placée derrière le pivot orienté selon l'avancée
-      const camOffset = new THREE.Vector3(
-        Math.sin(smoothedYaw) * camDist,
-        camHeight,
-        Math.cos(smoothedYaw) * camDist
-      );
-      camera.position.lerp(pivot.clone().add(camOffset), Math.min(1, dt * 11));
-
-      // Cible de visée légèrement en avant du personnage sur l'axe du chemin
-      const lookAhead = new THREE.Vector3(
-        pivot.x - Math.sin(smoothedYaw) * 8.5,
-        pivot.y - 0.35,
-        pivot.z - Math.cos(smoothedYaw) * 8.5
-      );
-      camera.lookAt(lookAhead);
 
       if (window._sunMesh) {
-        window._sunMesh.position.set(game.pos.x + 65, 78, game.pos.z - 160);
+        window._sunMesh.position.set(55, 78, game.pos.z - 160);
       }
       for (const cl of clouds) {
         cl.position.x += 1.4 * dt;
         if (cl.position.z > game.pos.z + 30) {
           cl.position.z = game.pos.z - 220 - Math.random() * 40;
-          cl.position.x = game.pos.x + (Math.random() - 0.5) * 140;
+          cl.position.x = (Math.random() - 0.5) * 140;
         }
       }
       for (const rotor of windmillBlades) {
         rotor.rotation.z += 1.1 * dt;
       }
 
-      // Animation légère des animaux dans l'herbe
       for (const a of meadowAnimals) {
         if (a.kind === 'rabbit') {
           a.mesh.position.y = Math.abs(Math.sin(time * 4.5 + a.phase)) * 0.42;
@@ -1177,9 +1159,9 @@
         updateGame(dt, timeSec);
       } else if (!game.over) {
         game.pos.z -= 8 * dt;
-        game.pos.x = getPathCenterX(game.pos.z);
+        game.pos.x = 0;
         playerMesh.root.position.copy(game.pos);
-        playerMesh.root.rotation.y = getPathYaw(game.pos.z);
+        playerMesh.root.rotation.y = 0;
         game.runCycle += dt * 9;
         const sw = Math.sin(game.runCycle);
         playerMesh.legL.rotation.x = sw * 0.75;
