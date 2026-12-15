@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chantier Express 3D — Engin &amp; Pièces d'Or</title>
+  <title>Chantier Express 3D — Tombereau &amp; Pièces d'Or</title>
   <style>
     * {
       box-sizing: border-box;
@@ -228,7 +228,7 @@
       <div class="badge">Pôle Travaux &amp; Grands Projets</div>
       <h1>CHANTIER EXPRESS 3D</h1>
       <p class="subtitle">
-        Pilote l'engin de chantier tout droit sur la piste, saute au-dessus des tranchées ouvertes et ramasse un maximum de pièces d'or !
+        Conduis le tombereau de chantier tout droit sur la piste, saute au-dessus des tranchées ouvertes et ramasse un maximum de pièces d'or !
       </p>
       <div class="controls-grid">
         <div class="ctrl-box">
@@ -237,10 +237,10 @@
         </div>
         <div class="ctrl-box">
           <strong>Smartphone</strong>
-          <span><b>Appuyer (Tap)</b> : Bondir<br><b>Glisser ↔</b> : Diriger l'engin en douceur</span>
+          <span><b>Appuyer (Tap)</b> : Bondir<br><b>Glisser ↔</b> : Diriger le tombereau</span>
         </div>
       </div>
-      <button class="btn-primary" id="start-btn">Démarrer l'engin</button>
+      <button class="btn-primary" id="start-btn">Démarrer le tombereau</button>
     </div>
   </div>
 
@@ -249,7 +249,7 @@
     <div class="panel">
       <div class="badge" style="background:#fee2e2;color:#b91c1c;">Tranchée ouverte !</div>
       <h1>ARRÊT SUR LE CHANTIER</h1>
-      <p class="subtitle">L'engin a glissé dans une excavation sur la piste de chantier !</p>
+      <p class="subtitle">Le tombereau a glissé dans une excavation sur la piste de chantier !</p>
       <div class="score-summary">
         <div>
           <span>Pièces récoltées</span>
@@ -260,7 +260,7 @@
           <strong id="final-dist">0 m</strong>
         </div>
       </div>
-      <button class="btn-primary" id="restart-btn">Relancer l'engin</button>
+      <button class="btn-primary" id="restart-btn">Relancer le tombereau</button>
     </div>
   </div>
 
@@ -360,17 +360,18 @@
     const NUM_TILES = 28;
 
     const MATS = {
-      siteGround: new THREE.MeshLambertMaterial({ color: 0x9ca3af }),     // Plateforme de chantier stabilisée
+      siteGround: new THREE.MeshLambertMaterial({ color: 0x9ca3af }),
       siteGroundAlt: new THREE.MeshLambertMaterial({ color: 0x8d96a5 }),
-      trackRoad: new THREE.MeshLambertMaterial({ color: 0x475569 }),      // Voie de circulation chantier
-      curbYellow: new THREE.MeshLambertMaterial({ color: 0xfacc15 }),     // Bordure jaune sécurité
-      curbBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),       // Bande bleue identitaire
-      chasmPit: new THREE.MeshBasicMaterial({ color: 0x1e293b }),       // Fond de tranchée
-      hazardOrange: new THREE.MeshLambertMaterial({ color: 0xf97316 }),   // Cônes & signalisation chantier
+      trackRoad: new THREE.MeshLambertMaterial({ color: 0x475569 }),
+      curbYellow: new THREE.MeshLambertMaterial({ color: 0xfacc15 }),
+      curbBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),
+      chasmPit: new THREE.MeshBasicMaterial({ color: 0x1e293b }),
+      hazardOrange: new THREE.MeshLambertMaterial({ color: 0xf97316 }),
       hazardWhite: new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
-      steelBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),      // Couleur type BTP / grue
-      accentGreen: new THREE.MeshLambertMaterial({ color: 0x00843d }),    // Touche verte identitaire
-      machineYellow: new THREE.MeshLambertMaterial({ color: 0xf59e0b }),  // Engin de chantier jaune/or
+      steelBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),
+      accentGreen: new THREE.MeshLambertMaterial({ color: 0x00843d }),
+      dumperYellow: new THREE.MeshLambertMaterial({ color: 0xf59e0b }),
+      dumperBedSteel: new THREE.MeshLambertMaterial({ color: 0x334155 }),
       darkMetal: new THREE.MeshLambertMaterial({ color: 0x1e293b }),
       concreteGray: new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }),
       pipeBlue: new THREE.MeshLambertMaterial({ color: 0x0284c7 }),
@@ -417,7 +418,7 @@
     }
 
     // =========================================================================
-    // 4. COURBURE VISUELLE À L'HORIZON (LE JOUEUR AVANCE TOUJOURS TOUT DROIT)
+    // 4. COURBURE VISUELLE À L'HORIZON
     // =========================================================================
     function getHorizonCurveOffset(worldZ, playerZ) {
       const distAhead = Math.max(0, playerZ - worldZ);
@@ -466,7 +467,7 @@
 
     function createTowerCrane() {
       const g = new THREE.Group();
-      const mast = new THREE.Mesh(new THREE.BoxGeometry(1.1, 15.0, 1.1), MATS.machineYellow);
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(1.1, 15.0, 1.1), MATS.dumperYellow);
       mast.position.y = 7.5;
       g.add(mast);
 
@@ -502,13 +503,11 @@
       rightGround.position.set(PATH_WIDTH / 2 + 32.5, -1.0, 0);
       g.add(rightGround);
 
-      // Piste principale de chantier
       const pathSolidGroup = new THREE.Group();
       const roadMesh = new THREE.Mesh(GEOS.trackRoad, MATS.trackRoad);
       roadMesh.position.y = -1.0;
       pathSolidGroup.add(roadMesh);
 
-      // Bordures sécurité jaune / bleu
       [-1, 1].forEach(side => {
         const curb = new THREE.Mesh(GEOS.curb, side < 0 ? MATS.curbYellow : MATS.curbBlue);
         curb.position.set(side * (PATH_WIDTH / 2 - 0.15), 0.05, 0);
@@ -516,7 +515,6 @@
       });
       g.add(pathSolidGroup);
 
-      // Tranchée ouverte (piège à sauter)
       const holeGroup = new THREE.Group();
       const wallFront = new THREE.Mesh(GEOS.chasmWall, MATS.hazardOrange);
       wallFront.position.set(0, -1.6, -TILE_LEN / 2 + 0.2);
@@ -532,7 +530,6 @@
       holeGroup.visible = false;
       g.add(holeGroup);
 
-      // Glissières / barrières de chantier le long de la piste
       [-1, 1].forEach(side => {
         const bx = side * (PATH_WIDTH / 2 + 0.85);
         const post = new THREE.Mesh(GEOS.barrierPost, MATS.steelBlue);
@@ -544,7 +541,6 @@
         g.add(rail);
       });
 
-      // Éléments de chantier sur les côtés
       const side = slotIndex % 2 === 0 ? -1 : 1;
       const roll = slotIndex % 6;
 
@@ -610,66 +606,91 @@
     }
 
     // =========================================================================
-    // 6. ENGIN DE CHANTIER 3D (CHARGEUR ARTICULÉ AVEC GODET À L'AVANT)
+    // 6. TOMBEREAU ARTICULÉ 3D (AVANT CABINE -Z, BENNE BASCULANTE ARRIÈRE +Z)
     // =========================================================================
-    function createConstructionLoader() {
+    function createArticulatedDumper() {
       const root = new THREE.Group();
 
-      // Châssis & cabine
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 1.65), MATS.darkMetal);
-      chassis.position.set(0, 0.62, 0.1);
-      root.add(chassis);
+      // Section avant : capot moteur, cabine surélevée et articulation centrale
+      const frontGroup = new THREE.Group();
+      const frontChassis = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.36, 1.35), MATS.darkMetal);
+      frontChassis.position.set(0, 0.56, -0.45);
+      frontGroup.add(frontChassis);
 
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.58, 0.95), MATS.machineYellow);
-      hood.position.set(0, 1.05, 0.42);
-      root.add(hood);
+      const engineHood = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.52, 0.78), MATS.dumperYellow);
+      engineHood.position.set(0, 0.96, -0.78);
+      frontGroup.add(engineHood);
 
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.14, 0.98), MATS.steelBlue);
-      stripe.position.set(0, 1.15, 0.42);
-      root.add(stripe);
+      const blueBand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.8), MATS.steelBlue);
+      blueBand.position.set(0, 1.06, -0.78);
+      frontGroup.add(blueBand);
 
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.72, 0.85), MATS.steelBlue);
-      cab.position.set(0, 1.52, -0.15);
-      root.add(cab);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.84, 0.76), MATS.steelBlue);
+      cab.position.set(0, 1.48, -0.25);
+      frontGroup.add(cab);
 
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.24), MATS.hazardOrange);
-      beacon.position.set(0, 1.94, -0.15);
-      root.add(beacon);
+      const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.82), MATS.dumperYellow);
+      cabRoof.position.set(0, 1.92, -0.25);
+      frontGroup.add(cabRoof);
 
-      // Bras articulés & godet orienté vers l'avant (-Z)
-      const armGroup = new THREE.Group();
-      armGroup.position.set(0, 1.0, -0.35);
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), MATS.hazardOrange);
+      beacon.position.set(0, 2.02, -0.25);
+      frontGroup.add(beacon);
 
-      const armLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 1.15), MATS.machineYellow);
-      armLeft.position.set(-0.52, -0.05, -0.52);
-      armLeft.rotation.x = 0.18;
-      armGroup.add(armLeft);
+      // Articulation centrale (pivot)
+      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.52, 8), MATS.darkMetal);
+      joint.position.set(0, 0.68, 0.22);
+      frontGroup.add(joint);
 
-      const armRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 1.15), MATS.machineYellow);
-      armRight.position.set(0.52, -0.05, -0.52);
-      armRight.rotation.x = 0.18;
-      armGroup.add(armRight);
+      root.add(frontGroup);
 
-      const bucketBase = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.14, 0.75), MATS.concreteGray);
-      bucketBase.position.set(0, -0.22, -1.18);
-      armGroup.add(bucketBase);
+      // Section arrière : châssis arrière + benne basculante volumineuse
+      const rearChassis = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.34, 1.55), MATS.darkMetal);
+      rearChassis.position.set(0, 0.56, 0.92);
+      root.add(rearChassis);
 
-      const bucketBack = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.65, 0.14), MATS.machineYellow);
-      bucketBack.position.set(0, 0.08, -0.86);
-      bucketBack.rotation.x = -0.22;
-      armGroup.add(bucketBack);
+      const bedGroup = new THREE.Group();
+      bedGroup.position.set(0, 0.82, 1.42); // Pivot de basculement vers l'arrière (+Z)
 
-      root.add(armGroup);
+      const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 1.52), MATS.dumperBedSteel);
+      bedFloor.position.set(0, 0, -0.45);
+      bedGroup.add(bedFloor);
 
-      // 4 grosses roues tout-terrain qui tournent
-      const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.38, 10);
+      const bedLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 1.52), MATS.dumperYellow);
+      bedLeft.position.set(-0.62, 0.34, -0.45);
+      bedGroup.add(bedLeft);
+
+      const bedRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 1.52), MATS.dumperYellow);
+      bedRight.position.set(0.62, 0.34, -0.45);
+      bedGroup.add(bedRight);
+
+      const bedFrontShield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.72, 0.14), MATS.dumperYellow);
+      bedFrontShield.position.set(0, 0.38, -1.18);
+      bedFrontShield.rotation.x = 0.22;
+      bedGroup.add(bedFrontShield);
+
+      const bedBack = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.52, 0.14), MATS.dumperBedSteel);
+      bedBack.position.set(0, 0.28, 0.25);
+      bedGroup.add(bedBack);
+
+      // Chargement de terre/gravats dans la benne
+      const loadMound = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 1.18), MATS.concreteGray);
+      loadMound.position.set(0, 0.22, -0.45);
+      bedGroup.add(loadMound);
+
+      root.add(bedGroup);
+
+      // 6 grosses roues tout-terrain (avant, milieu, arrière)
+      const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.36, 10);
       wheelGeo.rotateZ(Math.PI / 2);
       const wheels = [];
       [
-        [-0.68, 0.46, -0.52],
-        [0.68, 0.46, -0.52],
-        [-0.68, 0.46, 0.62],
-        [0.68, 0.46, 0.62]
+        [-0.68, 0.45, -0.72],
+        [0.68, 0.45, -0.72],
+        [-0.68, 0.45, 0.55],
+        [0.68, 0.45, 0.55],
+        [-0.68, 0.45, 1.38],
+        [0.68, 0.45, 1.38]
       ].forEach(([wx, wy, wz]) => {
         const w = new THREE.Mesh(wheelGeo, MATS.darkMetal);
         w.position.set(wx, wy, wz);
@@ -678,7 +699,7 @@
       });
 
       const shadowDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95, 12),
+        new THREE.CircleGeometry(1.1, 12),
         new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.32 })
       );
       shadowDisc.rotation.x = -Math.PI / 2;
@@ -686,10 +707,10 @@
       scene.add(shadowDisc);
 
       scene.add(root);
-      return { root, armGroup, wheels, shadowDisc };
+      return { root, frontGroup, bedGroup, wheels, shadowDisc };
     }
 
-    const loaderMesh = createConstructionLoader();
+    const dumperMesh = createArticulatedDumper();
 
     // =========================================================================
     // 7. PIÈCES D'OR & POOL DE PARTICULES
@@ -902,7 +923,7 @@
       game.smoothSteer += (rawSteer - game.smoothSteer) * Math.min(1, dt * 11);
 
       const maxLat = PATH_WIDTH / 2 - 0.85;
-      const maxLateralSpeed = 12.6; // +20% par rapport à 10.5
+      const maxLateralSpeed = 12.6;
 
       if (!game.fallingInHole) {
         const targetVelX = game.smoothSteer * maxLateralSpeed;
@@ -945,25 +966,29 @@
       }
 
       const tiltRatio = game.lateralVel / maxLateralSpeed;
-      loaderMesh.root.position.copy(game.pos);
-      loaderMesh.root.rotation.y = -tiltRatio * 0.18;
-      loaderMesh.root.rotation.z = -tiltRatio * 0.08;
+      dumperMesh.root.position.copy(game.pos);
+      dumperMesh.root.rotation.y = -tiltRatio * 0.14;
+      dumperMesh.root.rotation.z = -tiltRatio * 0.08;
+
+      // Articulation réaliste de la cabine avant dans les changements de voie
+      dumperMesh.frontGroup.rotation.y = -tiltRatio * 0.18;
 
       if (game.grounded) {
-        game.wheelAngle -= (game.speed * dt) / 0.46;
-        loaderMesh.root.position.y += Math.abs(Math.sin(game.wheelAngle * 2)) * 0.04;
-        loaderMesh.armGroup.rotation.x = Math.sin(game.wheelAngle) * 0.04;
+        game.wheelAngle -= (game.speed * dt) / 0.45;
+        dumperMesh.root.position.y += Math.abs(Math.sin(game.wheelAngle * 2)) * 0.035;
+        dumperMesh.bedGroup.rotation.x = 0;
       } else {
-        loaderMesh.armGroup.rotation.x = -0.22;
+        // Légère bascule de la benne lors d'un bond
+        dumperMesh.bedGroup.rotation.x = Math.max(-0.22, Math.min(0.18, -game.velY * 0.012));
       }
 
-      for (let i = 0; i < loaderMesh.wheels.length; i++) {
-        loaderMesh.wheels[i].rotation.x = game.wheelAngle;
+      for (let i = 0; i < dumperMesh.wheels.length; i++) {
+        dumperMesh.wheels[i].rotation.x = game.wheelAngle;
       }
 
-      loaderMesh.shadowDisc.visible = !overHole && !game.fallingInHole;
-      loaderMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
-      loaderMesh.shadowDisc.scale.setScalar(Math.max(0.35, 1 - game.pos.y * 0.12));
+      dumperMesh.shadowDisc.visible = !overHole && !game.fallingInHole;
+      dumperMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
+      dumperMesh.shadowDisc.scale.setScalar(Math.max(0.35, 1 - game.pos.y * 0.12));
 
       while (nextCoinSpawnZ > game.pos.z - 135) {
         spawnCoinGroup(nextCoinSpawnZ);
@@ -1015,11 +1040,11 @@
 
     function updateCameraAndSky(dt, time) {
       const targetCamX = game.pos.x * 0.42;
-      const targetCamY = Math.max(2.7, game.pos.y * 0.5 + 4.5);
+      const targetCamY = Math.max(2.8, game.pos.y * 0.5 + 4.7);
 
       camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 8.5);
       camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8.0);
-      camera.position.z = game.pos.z + 9.4;
+      camera.position.z = game.pos.z + 9.8;
 
       camera.lookAt(
         game.pos.x * 0.3,
@@ -1079,13 +1104,14 @@
       } else if (!game.over) {
         game.pos.z -= 8 * dt;
         game.pos.x = 0;
-        loaderMesh.root.position.copy(game.pos);
-        loaderMesh.root.rotation.y = 0;
-        game.wheelAngle -= (8 * dt) / 0.46;
-        for (let i = 0; i < loaderMesh.wheels.length; i++) {
-          loaderMesh.wheels[i].rotation.x = game.wheelAngle;
+        dumperMesh.root.position.copy(game.pos);
+        dumperMesh.root.rotation.y = 0;
+        dumperMesh.frontGroup.rotation.y = 0;
+        game.wheelAngle -= (8 * dt) / 0.45;
+        for (let i = 0; i < dumperMesh.wheels.length; i++) {
+          dumperMesh.wheels[i].rotation.x = game.wheelAngle;
         }
-        loaderMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
+        dumperMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
       }
 
       updateTerrain(game.pos.z);
