@@ -332,13 +332,12 @@
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: false, // Désactivé pour diviser la charge GPU par 2 tout en restant net
+      antialias: false,
       powerPreference: 'low-power'
     });
-    // Plafond à 1.5x pour éviter la surchauffe sur écrans Retina / smartphones 4K
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = false; // Pas de shadowMap lourde : on utilise une ombre projetée légère au sol
+    renderer.shadowMap.enabled = false;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87cefa);
@@ -354,11 +353,11 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 3. GÉOMÉTRIES & MATÉRIAUX PARTAGÉS (ZÉRO DUPLICATION EN MÉMOIRE)
+    // 3. GÉOMÉTRIES & MATÉRIAUX PARTAGÉS
     // =========================================================================
     const PATH_WIDTH = 9.0;
     const TILE_LEN = 6.0;
-    const NUM_TILES = 28; // Optimisé pour couvrir l'horizon du brouillard sans surcharger la scène
+    const NUM_TILES = 28;
 
     const MATS = {
       grass: new THREE.MeshLambertMaterial({ color: 0x4d9e39 }),
@@ -407,7 +406,6 @@
     GEOS.waterBottom.rotateX(-Math.PI / 2);
     GEOS.hay.rotateZ(Math.PI / 2);
 
-    // Soleil & Nuages légers
     const clouds = [];
     const sunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(8, 12, 12),
@@ -431,7 +429,7 @@
     }
 
     // =========================================================================
-    // 4. COURBURE VISUELLE À L'HORIZON (LE JOUEUR AVANCE TOUJOURS TOUT DROIT)
+    // 4. COURBURE VISUELLE À L'HORIZON
     // =========================================================================
     function getHorizonCurveOffset(worldZ, playerZ) {
       const distAhead = Math.max(0, playerZ - worldZ);
@@ -772,7 +770,7 @@
     const playerMesh = createAdventurer();
 
     // =========================================================================
-    // 7. PIÈCES D'OR & POOL DE PARTICULES (ZÉRO ALLOCATION EN JEU)
+    // 7. PIÈCES D'OR & POOL DE PARTICULES
     // =========================================================================
     const coins = [];
     const coinGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.18, 12);
@@ -799,7 +797,6 @@
       }
     }
 
-    // Pool fixe de 24 particules réutilisables
     const particlePool = [];
     const partGeo = new THREE.SphereGeometry(0.16, 5, 5);
     const partMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
@@ -846,7 +843,7 @@
     }
 
     // =========================================================================
-    // 8. CONTRÔLES DOUX (INERTIE & LISSAGE) & LOGIQUE DE JEU
+    // 8. CONTRÔLES DOUX (+20% DE VITESSE LATÉRALE) & LOGIQUE DE JEU
     // =========================================================================
     const game = {
       running: false,
@@ -856,8 +853,8 @@
       comboTimer: 0,
       pos: new THREE.Vector3(0, 0, 0),
       velY: 0,
-      lateralVel: 0,     // Vitesse latérale lissée pour un mouvement tout en douceur
-      smoothSteer: 0,    // Entrée de direction lissée
+      lateralVel: 0,
+      smoothSteer: 0,
       speed: 20,
       grounded: true,
       jumpsLeft: 2,
@@ -896,7 +893,6 @@
       keys[e.code] = false;
     });
 
-    // Contrôles tactiles fluides et progressifs
     canvas.addEventListener('touchstart', (e) => {
       if (!game.running || game.over) return;
       e.preventDefault();
@@ -914,8 +910,7 @@
       const stepDx = currentX - game.touchLastX;
       game.touchLastX = currentX;
       game.touchMovedDist += Math.abs(stepDx);
-      // Glissement progressif et doux proportionnel au mouvement du doigt
-      game.touchDeltaSteer = Math.max(-1, Math.min(1, stepDx / 18));
+      game.touchDeltaSteer = Math.max(-1, Math.min(1, stepDx / 15));
     }, { passive: false });
 
     canvas.addEventListener('touchend', (e) => {
@@ -981,22 +976,19 @@
       game.speed = Math.min(31, 20 + (-game.pos.z) * 0.0075);
 
       const rawSteer = getRawHorizontalInput();
-      // Amortissement tactile progressif après chaque glissement
       game.touchDeltaSteer *= Math.pow(0.015, dt);
 
-      // Lissage de l'entrée pour éviter toute réaction brusque
-      game.smoothSteer += (rawSteer - game.smoothSteer) * Math.min(1, dt * 10);
+      // Lissage doux de la direction
+      game.smoothSteer += (rawSteer - game.smoothSteer) * Math.min(1, dt * 11);
 
       const maxLat = PATH_WIDTH / 2 - 0.65;
-      const maxLateralSpeed = 10.5; // Vitesse latérale douce et maîtrisable
+      const maxLateralSpeed = 12.6; // +20% par rapport à 10.5
 
       if (!game.fallingInHole) {
         const targetVelX = game.smoothSteer * maxLateralSpeed;
-        // Inertie douce à l'accélération et au freinage
-        game.lateralVel += (targetVelX - game.lateralVel) * Math.min(1, dt * 9.5);
+        game.lateralVel += (targetVelX - game.lateralVel) * Math.min(1, dt * 10.5);
         game.pos.x += game.lateralVel * dt;
 
-        // Rebond doux sur les bordures du sentier
         if (game.pos.x > maxLat) {
           game.pos.x = maxLat;
           game.lateralVel = 0;
@@ -1032,7 +1024,6 @@
         return;
       }
 
-      // Inclinaison souple et naturelle du personnage selon sa vitesse latérale
       const tiltRatio = game.lateralVel / maxLateralSpeed;
       playerMesh.root.position.copy(game.pos);
       playerMesh.root.rotation.y = -tiltRatio * 0.22;
@@ -1109,7 +1100,7 @@
       const targetCamX = game.pos.x * 0.42;
       const targetCamY = Math.max(2.6, game.pos.y * 0.5 + 4.4);
 
-      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 7.5);
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 8.5);
       camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8.0);
       camera.position.z = game.pos.z + 9.2;
 
