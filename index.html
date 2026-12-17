@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chantier Express 3D — Tombereau &amp; Pièces d'Or</title>
+  <title>Chantier Kart 3D — Tombereau Turbo</title>
   <style>
     * {
       box-sizing: border-box;
@@ -33,7 +33,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 18px 22px;
+      padding: 16px 20px;
       z-index: 10;
     }
     .hud-top {
@@ -43,50 +43,76 @@
       gap: 12px;
     }
     .stat-card {
-      background: rgba(255, 255, 255, 0.9);
-      border: 2px solid #0055a4;
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #0055a4;
       border-radius: 16px;
-      padding: 10px 18px;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      padding: 8px 16px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
     }
     .stat-label {
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: 1.3px;
+      letter-spacing: 1.2px;
       color: #0055a4;
-      margin-bottom: 2px;
     }
     .stat-value {
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 900;
       color: #0f172a;
+    }
+    #rank-value {
+      font-size: 28px;
+      color: #dc2626;
+      font-style: italic;
     }
     #coins-value {
       color: #d97706;
     }
-    #combo-badge {
-      display: inline-block;
-      margin-top: 3px;
-      font-size: 12px;
-      font-weight: 800;
-      color: #dc2626;
-      opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+    #item-slot {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 3px solid #facc15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      margin: 0 auto;
     }
-    #combo-badge.active {
-      opacity: 1;
-      transform: scale(1.06);
+    #hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
     }
-    .hud-hint {
-      align-self: center;
-      background: rgba(15, 23, 42, 0.72);
-      color: #f8fafc;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      transition: opacity 0.5s ease;
+    #speed-card {
+      background: rgba(15, 23, 42, 0.8);
+      color: #facc15;
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 20px;
+    }
+    #boost-btn {
+      pointer-events: auto;
+      padding: 12px 20px;
+      border-radius: 14px;
+      border: 2px solid #fff;
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      text-transform: uppercase;
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
+      display: none;
+    }
+    #boost-btn.visible {
+      display: block;
     }
 
     .overlay {
@@ -108,16 +134,16 @@
       background: #ffffff;
       border: 3px solid #0055a4;
       border-radius: 24px;
-      padding: 28px 24px;
+      padding: 26px 22px;
       text-align: center;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
     }
     .badge {
       display: inline-block;
-      background: #e0f2fe;
-      color: #0055a4;
+      background: #fef08a;
+      color: #854d0e;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: 1.5px;
       text-transform: uppercase;
       padding: 5px 12px;
@@ -125,29 +151,30 @@
       margin-bottom: 10px;
     }
     h1 {
-      font-size: 27px;
+      font-size: 28px;
       font-weight: 900;
-      color: #0f172a;
+      font-style: italic;
+      color: #0055a4;
       margin-bottom: 10px;
     }
     .subtitle {
       font-size: 14px;
       color: #475569;
       line-height: 1.5;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .controls-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       text-align: left;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .ctrl-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 14px;
-      padding: 11px 12px;
+      padding: 10px 12px;
     }
     .ctrl-box strong {
       display: block;
@@ -157,7 +184,7 @@
       text-transform: uppercase;
     }
     .ctrl-box span {
-      font-size: 12.5px;
+      font-size: 12px;
       color: #334155;
       line-height: 1.35;
       display: block;
@@ -168,14 +195,13 @@
       border: none;
       border-radius: 14px;
       font-size: 16px;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: 0.6px;
       text-transform: uppercase;
       color: #fff;
       cursor: pointer;
-      background: linear-gradient(135deg, #0055a4, #00843d);
-      box-shadow: 0 8px 20px rgba(0, 85, 164, 0.32);
-      transition: transform 0.14s ease;
+      background: linear-gradient(135deg, #dc2626, #f97316);
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
     }
     .btn-primary:active {
       transform: scale(0.98);
@@ -208,66 +234,75 @@
   <div id="hud">
     <div class="hud-top">
       <div class="stat-card">
-        <div class="stat-label">Pièces d'or</div>
+        <div class="stat-label">Position</div>
+        <div class="stat-value" id="rank-value">1er / 8</div>
+      </div>
+
+      <div id="item-slot" title="Objet bonus">?</div>
+
+      <div class="stat-card" style="text-align: right;">
+        <div class="stat-label">Pièces</div>
         <div class="stat-value" id="coins-value">0</div>
         <div id="combo-badge">COMBO x1</div>
       </div>
-      <div class="stat-card" style="text-align: right;">
-        <div class="stat-label">Avancée chantier</div>
-        <div class="stat-value" id="dist-value">0 m</div>
-      </div>
     </div>
-    <div class="hud-hint" id="live-hint">
-      <b>Espace / ↑ / Tap</b> pour bondir par-dessus les tranchées (Double bond possible !)
+
+    <div id="hud-bottom">
+      <div id="speed-card"><span id="speed-value">72</span> km/h</div>
+      <button id="boost-btn">⚡ Turbo (Shift)</button>
+      <div class="stat-card" style="padding: 8px 14px; text-align:right;">
+        <div class="stat-label">Distance</div>
+        <div class="stat-value" id="dist-value" style="font-size:19px;">0 m</div>
+      </div>
     </div>
   </div>
 
   <!-- Écran de démarrage -->
   <div class="overlay" id="start-overlay">
     <div class="panel">
-      <div class="badge">Pôle Travaux &amp; Grands Projets</div>
-      <h1>CHANTIER EXPRESS 3D</h1>
+      <div class="badge">Grand Prix Chantier</div>
+      <h1>CHANTIER KART 3D</h1>
       <p class="subtitle">
-        Conduis le tombereau de chantier tout droit sur la piste, saute au-dessus des tranchées ouvertes et ramasse un maximum de pièces d'or !
+        Pilote ton tombereau articulé à fond sur le circuit ! Prends les tapis <b>Turbo</b>, attrape les <b>cubes ?</b>, saute par-dessus les tranchées et évite les cônes.
       </p>
       <div class="controls-grid">
         <div class="ctrl-box">
           <strong>Clavier (PC)</strong>
-          <span><b>Espace / ↑ / Z / W</b> : Bondir (×2 en l'air)<br><b>← → / Q D / A D</b> : Gauche / Droite</span>
+          <span><b>← → / Q D</b> : Diriger<br><b>Espace / ↑</b> : Sauter (×2)<br><b>Shift / E</b> : Utiliser l'objet</span>
         </div>
         <div class="ctrl-box">
           <strong>Smartphone</strong>
-          <span><b>Appuyer (Tap)</b> : Bondir<br><b>Glisser ↔</b> : Diriger le tombereau</span>
+          <span><b>Glisser ↔</b> : Diriger<br><b>Tap</b> : Sauter<br><b>Bouton ⚡</b> : Turbo / Objet</span>
         </div>
       </div>
-      <button class="btn-primary" id="start-btn">Démarrer le tombereau</button>
+      <button class="btn-primary" id="start-btn">Top Départ !</button>
     </div>
   </div>
 
   <!-- Écran de fin de partie -->
   <div class="overlay hidden" id="gameover-overlay">
     <div class="panel">
-      <div class="badge" style="background:#fee2e2;color:#b91c1c;">Tranchée ouverte !</div>
-      <h1>ARRÊT SUR LE CHANTIER</h1>
-      <p class="subtitle">Le tombereau a glissé dans une excavation sur la piste de chantier !</p>
+      <div class="badge" style="background:#fee2e2;color:#b91c1c;">Sortie de piste !</div>
+      <h1>COURSE TERMINÉE</h1>
+      <p class="subtitle">Le tombereau a chuté dans une tranchée ouverte du circuit.</p>
       <div class="score-summary">
         <div>
-          <span>Pièces récoltées</span>
+          <span>Pièces</span>
           <strong id="final-coins" style="color:#d97706;">0</strong>
         </div>
         <div>
-          <span>Avancée</span>
+          <span>Distance</span>
           <strong id="final-dist">0 m</strong>
         </div>
       </div>
-      <button class="btn-primary" id="restart-btn">Relancer le tombereau</button>
+      <button class="btn-primary" id="restart-btn">Rejouer</button>
     </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // =========================================================================
-    // 1. SYNTHÈSE AUDIO LÉGÈRE (Web Audio API)
+    // 1. SYNTHÈSE AUDIO (Style Arcade Kart)
     // =========================================================================
     const Sound = {
       ctx: null,
@@ -284,14 +319,12 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(isDouble ? 340 : 210, now);
-        osc.frequency.exponentialRampToValueAtTime(isDouble ? 640 : 450, now + 0.16);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.17);
+        osc.frequency.setValueAtTime(isDouble ? 360 : 230, now);
+        osc.frequency.exponentialRampToValueAtTime(isDouble ? 680 : 480, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.15);
       },
       playCoin(combo) {
         if (!this.ctx) return;
@@ -299,15 +332,53 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        const freq = Math.min(1320, 620 + combo * 45);
+        const freq = Math.min(1400, 680 + combo * 50);
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.setValueAtTime(freq * 1.25, now + 0.05);
-        gain.gain.setValueAtTime(0.13, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.2);
+        osc.frequency.setValueAtTime(freq * 1.33, now + 0.05);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.18);
+      },
+      playBoost() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.28);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.36);
+      },
+      playItem() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.setValueAtTime(780, now + 0.06);
+        osc.frequency.setValueAtTime(1040, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.26);
+      },
+      playHit() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.32);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.34);
       },
       playFall() {
         if (!this.ctx) return;
@@ -316,813 +387,47 @@
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(65, now + 0.44);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.45);
         gain.gain.setValueAtTime(0.13, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.46);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.46);
       }
     };
 
     // =========================================================================
-    // 2. MOTEUR 3D OPTIMISÉ (BASSE CONSOMMATION GPU/CPU)
+    // 2. MOTEUR 3D OPTIMISÉ
     // =========================================================================
     const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: false,
-      powerPreference: 'low-power'
-    });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = false;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87cefa);
-    scene.fog = new THREE.Fog(0xbae6fd, 48, 155);
+    scene.background = new THREE.Color(0x63b3ed);
+    scene.fog = new THREE.Fog(0xb3e5fc, 50, 155);
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 165);
-
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.95);
-    scene.add(hemiLight);
-
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 165);
+    scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x334155, 1.0));
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
     sunLight.position.set(35, 65, 25);
     scene.add(sunLight);
 
     // =========================================================================
-    // 3. PALETTE CHANTIER & GÉOMÉTRIES PARTAGÉES
+    // 3. MATÉRIAUX & GÉOMÉTRIES PARTAGÉS (Mario Kart + Chantier)
     // =========================================================================
-    const PATH_WIDTH = 9.0;
+    const PATH_WIDTH = 9.4;
     const TILE_LEN = 6.0;
     const NUM_TILES = 28;
 
     const MATS = {
-      siteGround: new THREE.MeshLambertMaterial({ color: 0x9ca3af }),
-      siteGroundAlt: new THREE.MeshLambertMaterial({ color: 0x8d96a5 }),
-      trackRoad: new THREE.MeshLambertMaterial({ color: 0x475569 }),
-      curbYellow: new THREE.MeshLambertMaterial({ color: 0xfacc15 }),
-      curbBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),
-      chasmPit: new THREE.MeshBasicMaterial({ color: 0x1e293b }),
+      grass: new THREE.MeshLambertMaterial({ color: 0x22c55e }),
+      grassAlt: new THREE.MeshLambertMaterial({ color: 0x16a34a }),
+      asphalt: new THREE.MeshLambertMaterial({ color: 0x334155 }),
+      curbRed: new THREE.MeshLambertMaterial({ color: 0xef4444 }),
+      curbWhite: new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
+      dashLine: new THREE.MeshBasicMaterial({ color: 0xf8fafc }),
+      chasmPit: new THREE.MeshBasicMaterial({ color: 0x0f172a }),
       hazardOrange: new THREE.MeshLambertMaterial({ color: 0xf97316 }),
-      hazardWhite: new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
-      steelBlue: new THREE.MeshLambertMaterial({ color: 0x0055a4 }),
-      accentGreen: new THREE.MeshLambertMaterial({ color: 0x00843d }),
-      dumperYellow: new THREE.MeshLambertMaterial({ color: 0xf59e0b }),
-      dumperBedSteel: new THREE.MeshLambertMaterial({ color: 0x334155 }),
-      darkMetal: new THREE.MeshLambertMaterial({ color: 0x1e293b }),
-      concreteGray: new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }),
-      pipeBlue: new THREE.MeshLambertMaterial({ color: 0x0284c7 }),
-      cloud: new THREE.MeshBasicMaterial({ color: 0xffffff })
-    };
-
-    const GEOS = {
-      groundSide: new THREE.BoxGeometry(65, 2.0, TILE_LEN + 0.2),
-      trackRoad: new THREE.BoxGeometry(PATH_WIDTH, 2.0, TILE_LEN + 0.15),
-      curb: new THREE.BoxGeometry(0.45, 0.24, TILE_LEN + 0.15),
-      chasmWall: new THREE.BoxGeometry(PATH_WIDTH, 3.2, 0.4),
-      chasmBottom: new THREE.PlaneGeometry(PATH_WIDTH, TILE_LEN),
-      barrierPost: new THREE.BoxGeometry(0.16, 1.05, 0.16),
-      barrierRail: new THREE.BoxGeometry(0.12, 0.22, TILE_LEN + 0.1),
-      cone: new THREE.ConeGeometry(0.32, 0.85, 7),
-      concreteBlock: new THREE.BoxGeometry(1.6, 1.1, 1.6),
-      pipe: new THREE.CylinderGeometry(0.48, 0.48, 2.6, 8),
-      moduleBox: new THREE.BoxGeometry(4.2, 2.8, 3.2),
-      moduleRoof: new THREE.BoxGeometry(4.4, 0.18, 3.4)
-    };
-    GEOS.chasmBottom.rotateX(-Math.PI / 2);
-    GEOS.pipe.rotateZ(Math.PI / 2);
-
-    const clouds = [];
-    const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(8, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
-    );
-    sunMesh.position.set(48, 68, -135);
-    scene.add(sunMesh);
-
-    const cloudPuffGeo = new THREE.SphereGeometry(2.8, 7, 7);
-    for (let i = 0; i < 8; i++) {
-      const g = new THREE.Group();
-      for (let p = 0; p < 3; p++) {
-        const m = new THREE.Mesh(cloudPuffGeo, MATS.cloud);
-        m.position.set((p - 1) * 3.0, (p % 2) * 0.6, 0);
-        m.scale.set(1.3, 0.7, 0.9);
-        g.add(m);
-      }
-      g.position.set((Math.random() - 0.5) * 120, 30 + (i % 3) * 6, -i * 22);
-      scene.add(g);
-      clouds.push(g);
-    }
-
-    // =========================================================================
-    // 4. COURBURE VISUELLE À L'HORIZON
-    // =========================================================================
-    function getHorizonCurveOffset(worldZ, playerZ) {
-      const distAhead = Math.max(0, playerZ - worldZ);
-      const bendFactor = Math.pow(Math.max(0, distAhead - 10) * 0.015, 2.0);
-      return Math.sin(worldZ * 0.014) * 11.0 * Math.min(1.5, bendFactor);
-    }
-
-    // =========================================================================
-    // 5. DÉCORS DE CHANTIER, GRUES, BUNGALOWS & TRANCHÉES
-    // =========================================================================
-    const tiles = [];
-    const craneJibs = [];
-    const holeTileIndices = new Set();
-
-    function ensureHolesUpTo(maxRowIndex) {
-      if (typeof ensureHolesUpTo.lastRow === 'undefined') {
-        ensureHolesUpTo.lastRow = -8;
-      }
-      while (ensureHolesUpTo.lastRow > maxRowIndex) {
-        ensureHolesUpTo.lastRow--;
-        const r = ensureHolesUpTo.lastRow;
-        if (Math.abs(r) > 8 && Math.abs(r) % 7 === 0) {
-          holeTileIndices.add(r);
-          if (Math.abs(r) > 28 && Math.random() < 0.45) {
-            holeTileIndices.add(r - 1);
-          }
-        }
-      }
-    }
-
-    function createSiteBungalow() {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(GEOS.moduleBox, MATS.hazardWhite);
-      body.position.y = 1.4;
-      g.add(body);
-
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.26, 0.35, 3.26), MATS.steelBlue);
-      stripe.position.y = 2.25;
-      g.add(stripe);
-
-      const roof = new THREE.Mesh(GEOS.moduleRoof, MATS.accentGreen);
-      roof.position.y = 2.88;
-      g.add(roof);
-      return g;
-    }
-
-    function createTowerCrane() {
-      const g = new THREE.Group();
-      const mast = new THREE.Mesh(new THREE.BoxGeometry(1.1, 15.0, 1.1), MATS.dumperYellow);
-      mast.position.y = 7.5;
-      g.add(mast);
-
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 2.0), MATS.steelBlue);
-      cab.position.set(0, 15.2, 0.4);
-      g.add(cab);
-
-      const jibGroup = new THREE.Group();
-      jibGroup.position.set(0, 15.8, 0);
-
-      const boom = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.85, 13.5), MATS.steelBlue);
-      boom.position.set(0, 0, -4.2);
-      jibGroup.add(boom);
-
-      const counterJib = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.85, 4.2), MATS.accentGreen);
-      counterJib.position.set(0, 0, 2.4);
-      jibGroup.add(counterJib);
-
-      g.add(jibGroup);
-      craneJibs.push(jibGroup);
-      return g;
-    }
-
-    function createTerrainTile(slotIndex) {
-      const g = new THREE.Group();
-      const gMat = slotIndex % 2 === 0 ? MATS.siteGround : MATS.siteGroundAlt;
-
-      const leftGround = new THREE.Mesh(GEOS.groundSide, gMat);
-      leftGround.position.set(-(PATH_WIDTH / 2 + 32.5), -1.0, 0);
-      g.add(leftGround);
-
-      const rightGround = new THREE.Mesh(GEOS.groundSide, gMat);
-      rightGround.position.set(PATH_WIDTH / 2 + 32.5, -1.0, 0);
-      g.add(rightGround);
-
-      const pathSolidGroup = new THREE.Group();
-      const roadMesh = new THREE.Mesh(GEOS.trackRoad, MATS.trackRoad);
-      roadMesh.position.y = -1.0;
-      pathSolidGroup.add(roadMesh);
-
-      [-1, 1].forEach(side => {
-        const curb = new THREE.Mesh(GEOS.curb, side < 0 ? MATS.curbYellow : MATS.curbBlue);
-        curb.position.set(side * (PATH_WIDTH / 2 - 0.15), 0.05, 0);
-        pathSolidGroup.add(curb);
-      });
-      g.add(pathSolidGroup);
-
-      const holeGroup = new THREE.Group();
-      const wallFront = new THREE.Mesh(GEOS.chasmWall, MATS.hazardOrange);
-      wallFront.position.set(0, -1.6, -TILE_LEN / 2 + 0.2);
-      holeGroup.add(wallFront);
-
-      const wallBack = new THREE.Mesh(GEOS.chasmWall, MATS.hazardOrange);
-      wallBack.position.set(0, -1.6, TILE_LEN / 2 - 0.2);
-      holeGroup.add(wallBack);
-
-      const pitBottom = new THREE.Mesh(GEOS.chasmBottom, MATS.chasmPit);
-      pitBottom.position.y = -2.4;
-      holeGroup.add(pitBottom);
-      holeGroup.visible = false;
-      g.add(holeGroup);
-
-      [-1, 1].forEach(side => {
-        const bx = side * (PATH_WIDTH / 2 + 0.85);
-        const post = new THREE.Mesh(GEOS.barrierPost, MATS.steelBlue);
-        post.position.set(bx, 0.52, 0);
-        g.add(post);
-
-        const rail = new THREE.Mesh(GEOS.barrierRail, slotIndex % 2 === 0 ? MATS.curbYellow : MATS.hazardOrange);
-        rail.position.set(bx, 0.78, 0);
-        g.add(rail);
-      });
-
-      const side = slotIndex % 2 === 0 ? -1 : 1;
-      const roll = slotIndex % 6;
-
-      if (roll === 0) {
-        const bungalow = createSiteBungalow();
-        bungalow.position.set(side * (PATH_WIDTH / 2 + 7.5 + (slotIndex % 3) * 2.0), 0, 0);
-        bungalow.rotation.y = side * -0.4;
-        g.add(bungalow);
-      } else if (roll === 1 || roll === 4) {
-        const cone = new THREE.Mesh(GEOS.cone, MATS.hazardOrange);
-        cone.position.set(side * (PATH_WIDTH / 2 + 2.4 + (slotIndex % 3) * 1.1), 0.42, 0);
-        g.add(cone);
-      } else if (roll === 2) {
-        const pipe = new THREE.Mesh(GEOS.pipe, MATS.pipeBlue);
-        pipe.position.set(side * (PATH_WIDTH / 2 + 4.8 + (slotIndex % 3) * 1.4), 0.48, 0);
-        g.add(pipe);
-      } else {
-        const block = new THREE.Mesh(GEOS.concreteBlock, MATS.concreteGray);
-        block.position.set(side * (PATH_WIDTH / 2 + 4.2 + (slotIndex % 3) * 1.5), 0.55, 0);
-        g.add(block);
-      }
-
-      if (slotIndex === 14) {
-        const crane = createTowerCrane();
-        crane.position.set(-19, 0, 0);
-        g.add(crane);
-      } else if (slotIndex === 25) {
-        const crane = createTowerCrane();
-        crane.position.set(21, 0, 0);
-        g.add(crane);
-      }
-
-      scene.add(g);
-      return { mesh: g, pathSolidGroup, holeGroup };
-    }
-
-    for (let i = 0; i < NUM_TILES; i++) {
-      tiles.push(createTerrainTile(i));
-    }
-
-    function updateTerrain(playerZ) {
-      const currentRow = Math.floor(playerZ / TILE_LEN);
-      ensureHolesUpTo(currentRow - NUM_TILES - 4);
-
-      for (let i = 0; i < NUM_TILES; i++) {
-        const row = currentRow + 3 - i;
-        const z = row * TILE_LEN;
-        const tile = tiles[i];
-
-        const isHole = holeTileIndices.has(row);
-        tile.pathSolidGroup.visible = !isHole;
-        tile.holeGroup.visible = isHole;
-
-        const curveX = getHorizonCurveOffset(z, playerZ);
-        const curveNextX = getHorizonCurveOffset(z - TILE_LEN, playerZ);
-        tile.mesh.position.set(curveX, 0, z);
-        tile.mesh.rotation.y = Math.atan2(-(curveNextX - curveX), TILE_LEN);
-      }
-    }
-
-    function isGroundHoleAt(z) {
-      return holeTileIndices.has(Math.round(z / TILE_LEN));
-    }
-
-    // =========================================================================
-    // 6. TOMBEREAU ARTICULÉ 3D (AVANT CABINE -Z, BENNE BASCULANTE ARRIÈRE +Z)
-    // =========================================================================
-    function createArticulatedDumper() {
-      const root = new THREE.Group();
-
-      // Section avant : capot moteur, cabine surélevée et articulation centrale
-      const frontGroup = new THREE.Group();
-      const frontChassis = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.36, 1.35), MATS.darkMetal);
-      frontChassis.position.set(0, 0.56, -0.45);
-      frontGroup.add(frontChassis);
-
-      const engineHood = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.52, 0.78), MATS.dumperYellow);
-      engineHood.position.set(0, 0.96, -0.78);
-      frontGroup.add(engineHood);
-
-      const blueBand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.8), MATS.steelBlue);
-      blueBand.position.set(0, 1.06, -0.78);
-      frontGroup.add(blueBand);
-
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.84, 0.76), MATS.steelBlue);
-      cab.position.set(0, 1.48, -0.25);
-      frontGroup.add(cab);
-
-      const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.82), MATS.dumperYellow);
-      cabRoof.position.set(0, 1.92, -0.25);
-      frontGroup.add(cabRoof);
-
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), MATS.hazardOrange);
-      beacon.position.set(0, 2.02, -0.25);
-      frontGroup.add(beacon);
-
-      // Articulation centrale (pivot)
-      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.52, 8), MATS.darkMetal);
-      joint.position.set(0, 0.68, 0.22);
-      frontGroup.add(joint);
-
-      root.add(frontGroup);
-
-      // Section arrière : châssis arrière + benne basculante volumineuse
-      const rearChassis = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.34, 1.55), MATS.darkMetal);
-      rearChassis.position.set(0, 0.56, 0.92);
-      root.add(rearChassis);
-
-      const bedGroup = new THREE.Group();
-      bedGroup.position.set(0, 0.82, 1.42); // Pivot de basculement vers l'arrière (+Z)
-
-      const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 1.52), MATS.dumperBedSteel);
-      bedFloor.position.set(0, 0, -0.45);
-      bedGroup.add(bedFloor);
-
-      const bedLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 1.52), MATS.dumperYellow);
-      bedLeft.position.set(-0.62, 0.34, -0.45);
-      bedGroup.add(bedLeft);
-
-      const bedRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 1.52), MATS.dumperYellow);
-      bedRight.position.set(0.62, 0.34, -0.45);
-      bedGroup.add(bedRight);
-
-      const bedFrontShield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.72, 0.14), MATS.dumperYellow);
-      bedFrontShield.position.set(0, 0.38, -1.18);
-      bedFrontShield.rotation.x = 0.22;
-      bedGroup.add(bedFrontShield);
-
-      const bedBack = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.52, 0.14), MATS.dumperBedSteel);
-      bedBack.position.set(0, 0.28, 0.25);
-      bedGroup.add(bedBack);
-
-      // Chargement de terre/gravats dans la benne
-      const loadMound = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 1.18), MATS.concreteGray);
-      loadMound.position.set(0, 0.22, -0.45);
-      bedGroup.add(loadMound);
-
-      root.add(bedGroup);
-
-      // 6 grosses roues tout-terrain (avant, milieu, arrière)
-      const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.36, 10);
-      wheelGeo.rotateZ(Math.PI / 2);
-      const wheels = [];
-      [
-        [-0.68, 0.45, -0.72],
-        [0.68, 0.45, -0.72],
-        [-0.68, 0.45, 0.55],
-        [0.68, 0.45, 0.55],
-        [-0.68, 0.45, 1.38],
-        [0.68, 0.45, 1.38]
-      ].forEach(([wx, wy, wz]) => {
-        const w = new THREE.Mesh(wheelGeo, MATS.darkMetal);
-        w.position.set(wx, wy, wz);
-        root.add(w);
-        wheels.push(w);
-      });
-
-      const shadowDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(1.1, 12),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.32 })
-      );
-      shadowDisc.rotation.x = -Math.PI / 2;
-      shadowDisc.position.y = 0.03;
-      scene.add(shadowDisc);
-
-      scene.add(root);
-      return { root, frontGroup, bedGroup, wheels, shadowDisc };
-    }
-
-    const dumperMesh = createArticulatedDumper();
-
-    // =========================================================================
-    // 7. PIÈCES D'OR & POOL DE PARTICULES
-    // =========================================================================
-    const coins = [];
-    const coinGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.18, 12);
-    coinGeo.rotateX(Math.PI / 2);
-    const coinMat = new THREE.MeshLambertMaterial({
-      color: 0xfacc15,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.38
-    });
-
-    let nextCoinSpawnZ = -18;
-
-    function spawnCoinGroup(startZ) {
-      const lateral = (Math.random() - 0.5) * (PATH_WIDTH - 2.6);
-      for (let i = 0; i < 5; i++) {
-        const z = startZ - i * 3.8;
-        const overHole = isGroundHoleAt(z) || isGroundHoleAt(z - 1.5) || isGroundHoleAt(z + 1.5);
-        const y = overHole ? 3.2 : 1.15;
-
-        const mesh = new THREE.Mesh(coinGeo, coinMat);
-        mesh.position.set(lateral, y, z);
-        scene.add(mesh);
-        coins.push({ mesh, collected: false, z, baseLateral: lateral });
-      }
-    }
-
-    const particlePool = [];
-    const partGeo = new THREE.SphereGeometry(0.16, 5, 5);
-    const partMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    for (let i = 0; i < 24; i++) {
-      const m = new THREE.Mesh(partGeo, partMat);
-      m.visible = false;
-      scene.add(m);
-      particlePool.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0 });
-    }
-
-    function spawnSparkles(pos) {
-      let spawned = 0;
-      for (let i = 0; i < particlePool.length && spawned < 8; i++) {
-        const p = particlePool[i];
-        if (p.life <= 0) {
-          p.mesh.position.copy(pos);
-          p.mesh.visible = true;
-          p.mesh.scale.setScalar(1);
-          p.vx = (Math.random() - 0.5) * 9;
-          p.vy = 2 + Math.random() * 7;
-          p.vz = (Math.random() - 0.5) * 9;
-          p.life = 0.38;
-          spawned++;
-        }
-      }
-    }
-
-    function updateParticles(dt) {
-      for (let i = 0; i < particlePool.length; i++) {
-        const p = particlePool[i];
-        if (p.life > 0) {
-          p.life -= dt;
-          if (p.life <= 0) {
-            p.mesh.visible = false;
-          } else {
-            p.vy -= 18 * dt;
-            p.mesh.position.x += p.vx * dt;
-            p.mesh.position.y += p.vy * dt;
-            p.mesh.position.z += p.vz * dt;
-            p.mesh.scale.setScalar(p.life * 2.5);
-          }
-        }
-      }
-    }
-
-    // =========================================================================
-    // 8. CONTRÔLES DOUX (+20% VITESSE LATÉRALE) & LOGIQUE DE JEU
-    // =========================================================================
-    const game = {
-      running: false,
-      over: false,
-      coins: 0,
-      combo: 1,
-      comboTimer: 0,
-      pos: new THREE.Vector3(0, 0, 0),
-      velY: 0,
-      lateralVel: 0,
-      smoothSteer: 0,
-      speed: 20,
-      grounded: true,
-      jumpsLeft: 2,
-      fallingInHole: false,
-      wheelAngle: 0,
-      touchLastX: null,
-      touchStartTime: 0,
-      touchMovedDist: 0,
-      touchDeltaSteer: 0
-    };
-
-    const keys = {};
-
-    function triggerJump() {
-      if (!game.running || game.over || game.fallingInHole) return;
-      if (game.jumpsLeft > 0) {
-        const isDouble = game.jumpsLeft === 1 && !game.grounded;
-        game.velY = isDouble ? 13.5 : 14.8;
-        game.grounded = false;
-        game.jumpsLeft--;
-        Sound.playJump(isDouble);
-      }
-    }
-
-    window.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
-      }
-      if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyZ')) {
-        triggerJump();
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      keys[e.code] = false;
-    });
-
-    canvas.addEventListener('touchstart', (e) => {
-      if (!game.running || game.over) return;
-      e.preventDefault();
-      const t = e.touches[0];
-      game.touchLastX = t.clientX;
-      game.touchStartTime = performance.now();
-      game.touchMovedDist = 0;
-      game.touchDeltaSteer = 0;
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (!game.running || game.over || game.touchLastX === null) return;
-      e.preventDefault();
-      const currentX = e.touches[0].clientX;
-      const stepDx = currentX - game.touchLastX;
-      game.touchLastX = currentX;
-      game.touchMovedDist += Math.abs(stepDx);
-      game.touchDeltaSteer = Math.max(-1, Math.min(1, stepDx / 15));
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', (e) => {
-      if (!game.running || game.over) return;
-      e.preventDefault();
-      const elapsed = performance.now() - game.touchStartTime;
-      if (game.touchMovedDist < 14 && elapsed < 260) {
-        triggerJump();
-      }
-      game.touchLastX = null;
-      game.touchDeltaSteer = 0;
-    }, { passive: false });
-
-    function getRawHorizontalInput() {
-      let dir = game.touchDeltaSteer;
-      if (keys['ArrowLeft'] || keys['KeyA'] || keys['KeyQ']) dir -= 1;
-      if (keys['ArrowRight'] || keys['KeyD']) dir += 1;
-      return Math.max(-1, Math.min(1, dir));
-    }
-
-    const hudCoins = document.getElementById('coins-value');
-    const hudDist = document.getElementById('dist-value');
-    const hudCombo = document.getElementById('combo-badge');
-
-    function resetGame() {
-      game.running = true;
-      game.over = false;
-      game.coins = 0;
-      game.combo = 1;
-      game.comboTimer = 0;
-      game.pos.set(0, 0, 0);
-      game.velY = 0;
-      game.lateralVel = 0;
-      game.smoothSteer = 0;
-      game.speed = 20;
-      game.grounded = true;
-      game.jumpsLeft = 2;
-      game.fallingInHole = false;
-
-      for (const c of coins) scene.remove(c.mesh);
-      coins.length = 0;
-      nextCoinSpawnZ = -18;
-
-      holeTileIndices.clear();
-      ensureHolesUpTo.lastRow = -8;
-
-      hudCoins.textContent = '0';
-      hudDist.textContent = '0 m';
-      hudCombo.classList.remove('active');
-
-      updateTerrain(0);
-    }
-
-    function endGame() {
-      game.over = true;
-      game.running = false;
-      document.getElementById('final-coins').textContent = game.coins.toLocaleString('fr-FR');
-      document.getElementById('final-dist').textContent = Math.floor(-game.pos.z) + ' m';
-      document.getElementById('gameover-overlay').classList.remove('hidden');
-    }
-
-    function updateGame(dt, time) {
-      game.speed = Math.min(31, 20 + (-game.pos.z) * 0.0075);
-
-      const rawSteer = getRawHorizontalInput();
-      game.touchDeltaSteer *= Math.pow(0.015, dt);
-      game.smoothSteer += (rawSteer - game.smoothSteer) * Math.min(1, dt * 11);
-
-      const maxLat = PATH_WIDTH / 2 - 0.85;
-      const maxLateralSpeed = 12.6;
-
-      if (!game.fallingInHole) {
-        const targetVelX = game.smoothSteer * maxLateralSpeed;
-        game.lateralVel += (targetVelX - game.lateralVel) * Math.min(1, dt * 10.5);
-        game.pos.x += game.lateralVel * dt;
-
-        if (game.pos.x > maxLat) {
-          game.pos.x = maxLat;
-          game.lateralVel = 0;
-        } else if (game.pos.x < -maxLat) {
-          game.pos.x = -maxLat;
-          game.lateralVel = 0;
-        }
-
-        game.pos.z -= game.speed * dt;
-      }
-
-      const gravity = -36;
-      game.velY += gravity * dt;
-      game.pos.y += game.velY * dt;
-
-      const overHole = isGroundHoleAt(game.pos.z);
-
-      if (!game.fallingInHole) {
-        if (game.pos.y <= 0) {
-          if (overHole) {
-            game.fallingInHole = true;
-            game.grounded = false;
-            Sound.playFall();
-          } else {
-            game.pos.y = 0;
-            game.velY = 0;
-            game.grounded = true;
-            game.jumpsLeft = 2;
-          }
-        }
-      } else if (game.pos.y < -4.2) {
-        endGame();
-        return;
-      }
-
-      const tiltRatio = game.lateralVel / maxLateralSpeed;
-      dumperMesh.root.position.copy(game.pos);
-      dumperMesh.root.rotation.y = -tiltRatio * 0.14;
-      dumperMesh.root.rotation.z = -tiltRatio * 0.08;
-
-      // Articulation réaliste de la cabine avant dans les changements de voie
-      dumperMesh.frontGroup.rotation.y = -tiltRatio * 0.18;
-
-      if (game.grounded) {
-        game.wheelAngle -= (game.speed * dt) / 0.45;
-        dumperMesh.root.position.y += Math.abs(Math.sin(game.wheelAngle * 2)) * 0.035;
-        dumperMesh.bedGroup.rotation.x = 0;
-      } else {
-        // Légère bascule de la benne lors d'un bond
-        dumperMesh.bedGroup.rotation.x = Math.max(-0.22, Math.min(0.18, -game.velY * 0.012));
-      }
-
-      for (let i = 0; i < dumperMesh.wheels.length; i++) {
-        dumperMesh.wheels[i].rotation.x = game.wheelAngle;
-      }
-
-      dumperMesh.shadowDisc.visible = !overHole && !game.fallingInHole;
-      dumperMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
-      dumperMesh.shadowDisc.scale.setScalar(Math.max(0.35, 1 - game.pos.y * 0.12));
-
-      while (nextCoinSpawnZ > game.pos.z - 135) {
-        spawnCoinGroup(nextCoinSpawnZ);
-        nextCoinSpawnZ -= 28 + Math.random() * 10;
-      }
-
-      if (game.combo > 1) {
-        game.comboTimer -= dt;
-        if (game.comboTimer <= 0) {
-          game.combo = 1;
-          hudCombo.classList.remove('active');
-        }
-      }
-
-      const heroY = game.pos.y + 1.0;
-      for (let i = coins.length - 1; i >= 0; i--) {
-        const c = coins[i];
-        c.mesh.rotation.y = time * 3.5 + i * 0.5;
-        c.mesh.position.x = c.baseLateral + getHorizonCurveOffset(c.z, game.pos.z);
-
-        if (!c.collected) {
-          const dx = c.mesh.position.x - game.pos.x;
-          const dy = c.mesh.position.y - heroY;
-          const dz = c.z - game.pos.z;
-          if (dx * dx + dy * dy + dz * dz < 3.5) {
-            c.collected = true;
-            c.mesh.visible = false;
-            game.coins += game.combo;
-            game.combo = Math.min(8, game.combo + 1);
-            game.comboTimer = 3.0;
-
-            hudCoins.textContent = game.coins.toLocaleString('fr-FR');
-            hudCombo.textContent = 'COMBO x' + game.combo;
-            hudCombo.classList.add('active');
-
-            spawnSparkles(c.mesh.position);
-            Sound.playCoin(game.combo);
-          }
-        }
-
-        if (c.z > game.pos.z + 14) {
-          scene.remove(c.mesh);
-          coins.splice(i, 1);
-        }
-      }
-
-      hudDist.textContent = Math.max(0, Math.floor(-game.pos.z)) + ' m';
-    }
-
-    function updateCameraAndSky(dt, time) {
-      const targetCamX = game.pos.x * 0.42;
-      const targetCamY = Math.max(2.8, game.pos.y * 0.5 + 4.7);
-
-      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 8.5);
-      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8.0);
-      camera.position.z = game.pos.z + 9.8;
-
-      camera.lookAt(
-        game.pos.x * 0.3,
-        Math.max(1.2, game.pos.y * 0.35 + 1.4),
-        game.pos.z - 12
-      );
-
-      sunMesh.position.set(48, 68, game.pos.z - 135);
-
-      for (let i = 0; i < clouds.length; i++) {
-        const cl = clouds[i];
-        cl.position.x += 1.2 * dt;
-        if (cl.position.z > game.pos.z + 25) {
-          cl.position.z = game.pos.z - 150 - Math.random() * 25;
-          cl.position.x = (Math.random() - 0.5) * 110;
-        }
-      }
-
-      for (let i = 0; i < craneJibs.length; i++) {
-        craneJibs[i].rotation.y = Math.sin(time * 0.45 + i * 2.1) * 0.35;
-      }
-    }
-
-    // =========================================================================
-    // 9. BOUCLE PRINCIPALE & BOUTONS D'INTERFACE
-    // =========================================================================
-    document.getElementById('start-btn').addEventListener('click', () => {
-      Sound.init();
-      document.getElementById('start-overlay').classList.add('hidden');
-      resetGame();
-      setTimeout(() => {
-        document.getElementById('live-hint').style.opacity = '0.25';
-      }, 5500);
-    });
-
-    document.getElementById('restart-btn').addEventListener('click', () => {
-      Sound.init();
-      document.getElementById('gameover-overlay').classList.add('hidden');
-      resetGame();
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    let lastTime = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      const timeSec = now * 0.001;
-
-      if (game.running && !game.over) {
-        updateGame(dt, timeSec);
-      } else if (!game.over) {
-        game.pos.z -= 8 * dt;
-        game.pos.x = 0;
-        dumperMesh.root.position.copy(game.pos);
-        dumperMesh.root.rotation.y = 0;
-        dumperMesh.frontGroup.rotation.y = 0;
-        game.wheelAngle -= (8 * dt) / 0.45;
-        for (let i = 0; i < dumperMesh.wheels.length; i++) {
-          dumperMesh.wheels[i].rotation.x = game.wheelAngle;
-        }
-        dumperMesh.shadowDisc.position.set(game.pos.x, 0.03, game.pos.z);
-      }
-
-      updateTerrain(game.pos.z);
-      updateParticles(dt);
-      updateCameraAndSky(dt, timeSec);
-
-      renderer.render(scene, camera);
-    }
-
-    updateTerrain(0);
-    requestAnimationFrame(animate);
-  </script>
-</body>
-</html>
+      hazardWhite
